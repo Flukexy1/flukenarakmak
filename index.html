@@ -1,1838 +1,459 @@
 <!DOCTYPE html>
 <html lang="th" class="dark">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>VaultCloud — พื้นที่เก็บภาพและวิดีโอส่วนตัวแบบเชิญเฉพาะบุคคล</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Prompt & Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Prompt', 'Inter', 'sans-serif'],
-          },
-          colors: {
-            vault: {
-              950: '#07090e',
-              900: '#0d111a',
-              850: '#131926',
-              800: '#1a2234',
-              700: '#26324b',
-              accent: '#6366f1',
-              glow: '#818cf8',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
-  <style>
-    body {
-      background-color: #07090e;
-      color: #f1f5f9;
-      font-family: 'Prompt', 'Inter', sans-serif;
-      overflow-x: hidden;
-    }
-
-    .glass {
-      background: rgba(19, 25, 38, 0.78);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-    }
-
-    .glass-card {
-      background: linear-gradient(145deg, rgba(26, 34, 52, 0.65), rgba(13, 17, 26, 0.85));
-      backdrop-filter: blur(12px);
-      border: 1px solid rgba(255, 255, 255, 0.07);
-      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    }
-
-    .glass-card:hover {
-      border-color: rgba(99, 102, 241, 0.45);
-      transform: translateY(-2px);
-      box-shadow: 0 12px 30px -10px rgba(99, 102, 241, 0.25);
-    }
-
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0d111a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #26324b;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #4f46e5;
-    }
-
-    .bg-orb-1 {
-      position: fixed;
-      top: -10%;
-      left: -10%;
-      width: 45vw;
-      height: 45vw;
-      background: radial-gradient(circle, rgba(99, 102, 241, 0.14) 0%, rgba(7, 9, 14, 0) 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .bg-orb-2 {
-      position: fixed;
-      bottom: -15%;
-      right: -10%;
-      width: 50vw;
-      height: 50vw;
-      background: radial-gradient(circle, rgba(16, 185, 129, 0.09) 0%, rgba(7, 9, 14, 0) 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VaultCloud - พื้นที่เก็บข้อมูลส่วนตัว</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Prompt', sans-serif; }
+        .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    </style>
 </head>
-<body class="min-h-screen relative selection:bg-indigo-500/30 selection:text-indigo-200">
-  <div class="bg-orb-1"></div>
-  <div class="bg-orb-2"></div>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
-
-  <!-- ================= AUTHENTICATION SCREEN ================= -->
-  <div id="auth-screen" class="relative z-10 min-h-screen flex items-center justify-center p-4">
-    <div class="glass w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl">
-      <!-- Protocol Warning Banner (Shown if opened directly via file://) -->
-      <div id="file-protocol-warning" class="hidden mb-5 p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/40 text-amber-200 text-xs leading-relaxed">
-        <div class="flex items-start gap-2.5">
-          <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
-          <div>
-            <p class="font-semibold text-amber-300">ตรวจพบการเปิดไฟล์แบบ file:// โดยตรง</p>
-            <p class="mt-1">Google Sign-In จะถูกเบราว์เซอร์บล็อกหากเปิดไฟล์ตรงๆ กรุณารันคำสั่งใน Terminal:</p>
-            <code class="block mt-1.5 px-2.5 py-1.5 rounded-lg bg-black/50 text-emerald-300 font-mono select-all">python3 -m http.server 8080</code>
-            <p class="mt-1">แล้วเปิดเบราว์เซอร์ไปที่ <strong class="text-white">http://localhost:8080</strong></p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Brand Header -->
-      <div class="text-center mb-7">
-        <div class="w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center mx-auto mb-4 shadow-lg shadow-indigo-500/30">
-          <i data-lucide="shield-lock" class="w-7 h-7 text-white"></i>
-        </div>
-        <h1 class="text-2xl font-bold tracking-tight text-white">VaultCloud</h1>
-        <p class="text-sm text-slate-400 mt-1">พื้นที่เก็บรูปภาพและวิดีโอส่วนตัว แชร์เฉพาะคนที่คุณเชิญ</p>
-        <div class="inline-flex items-center gap-1.5 mt-2 px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] text-emerald-300">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>เชื่อมต่อโปรเจกต์: jjjj-399a7</span>
-        </div>
-      </div>
-
-      <!-- Auth Tabs -->
-      <div class="grid grid-cols-2 gap-1 p-1 bg-vault-950/80 rounded-xl mb-6 border border-white/5">
-        <button id="tab-login" onclick="switchAuthTab('login')" class="py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white transition">เข้าสู่ระบบ</button>
-        <button id="tab-register" onclick="switchAuthTab('register')" class="py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition">สมัครสมาชิกใหม่</button>
-      </div>
-
-      <!-- Email / Password Form -->
-      <form id="auth-form" onsubmit="handleEmailAuth(event)" class="space-y-4">
-        <div id="field-display-name" class="hidden">
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่อที่แสดง (Display Name)</label>
-          <div class="relative">
-            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-            <input type="text" id="auth-name" placeholder="เช่น ฟลุ๊ค, ต้นกล้า, น้องเมย์" class="w-full bg-vault-950/90 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">อีเมล (Email)</label>
-          <div class="relative">
-            <i data-lucide="mail" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-            <input type="email" id="auth-email" required placeholder="name@example.com" class="w-full bg-vault-950/90 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">รหัสผ่าน (Password)</label>
-          <div class="relative">
-            <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
-            <input type="password" id="auth-password" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full bg-vault-950/90 border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition" />
-          </div>
-        </div>
-
-        <button type="submit" id="auth-submit-btn" class="w-full py-2.5 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
-          <span>เข้าสู่ระบบ</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-        </button>
-      </form>
-
-      <div class="relative my-6">
-        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-white/10"></div></div>
-        <div class="relative flex justify-center text-xs"><span class="px-3 bg-[#121825] text-slate-400 rounded-full">หรือดำเนินการต่อด้วย</span></div>
-      </div>
-
-      <!-- Google Sign-In -->
-      <button onclick="handleGoogleSignIn()" class="w-full py-2.5 px-4 bg-white hover:bg-slate-100 text-slate-900 font-medium rounded-xl transition flex items-center justify-center gap-2.5 text-sm shadow">
-        <svg class="w-4 h-4" viewBox="0 0 24 24">
-          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
-          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
-          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
-          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
-        </svg>
-        <span>เข้าสู่ระบบด้วย Google</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- ================= MAIN APPLICATION SHELL ================= -->
-  <div id="app-shell" class="relative z-10 min-h-screen flex flex-col hidden">
-    <!-- Top Navbar -->
-    <header class="glass sticky top-0 z-40 border-b border-white/10">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
-        <!-- Logo -->
-        <div onclick="navigateToDashboard()" class="flex items-center gap-2.5 cursor-pointer group">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-md shadow-indigo-500/20 group-hover:scale-105 transition">
-            <i data-lucide="shield-check" class="w-5 h-5 text-white"></i>
-          </div>
-          <div>
-            <span class="font-bold text-lg tracking-tight text-white">VaultCloud</span>
-            <span class="hidden sm:inline-block ml-2 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/20">Invite-Only</span>
-          </div>
-        </div>
-
-        <!-- Right Controls -->
-        <div class="flex items-center gap-2 sm:gap-2.5">
-          <!-- Copy UID / Email Quick Buttons -->
-          <button onclick="copyUserEmail()" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-vault-800/80 hover:bg-vault-700 text-slate-300 border border-white/10 text-xs transition" title="คัดลอกอีเมลให้เพื่อนเชิญ">
-            <i data-lucide="mail" class="w-3.5 h-3.5 text-emerald-400"></i>
-            <span>คัดลอกอีเมล</span>
-          </button>
-
-          <button onclick="copyUserUid()" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-vault-800/80 hover:bg-vault-700 text-slate-300 border border-white/10 text-xs transition" title="คัดลอก UID ให้เพื่อนเชิญ">
-            <i data-lucide="fingerprint" class="w-3.5 h-3.5 text-indigo-400"></i>
-            <span>คัดลอก UID</span>
-          </button>
-
-          <!-- Cloudinary Setup Button -->
-          <button onclick="openCloudinaryModal()" id="nav-cloudinary-btn" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-medium flex items-center gap-1.5 transition" title="ตั้งค่าพื้นที่ฝากไฟล์ Cloudinary ฟรี">
-            <span id="cloudinary-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">ตั้งค่า Cloudinary</span>
-          </button>
-
-          <!-- Security Rules Guide Button -->
-          <button onclick="openModal('rules-modal')" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/25 text-xs font-medium flex items-center gap-1.5 transition" title="ตั้งค่า Firestore Rules & คู่มือ">
-            <i data-lucide="file-code-2" class="w-4 h-4"></i>
-            <span class="hidden md:inline">Rules & คู่มือ</span>
-          </button>
-
-          <!-- User Profile Pill -->
-          <button onclick="openModal('profile-modal')" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl bg-vault-800/80 hover:bg-vault-700/80 border border-white/10 transition">
-            <div id="nav-avatar" class="w-7 h-7 rounded-lg bg-indigo-600 flex items-center justify-center text-xs font-bold text-white uppercase">U</div>
-            <div class="text-left hidden sm:block">
-              <div id="nav-username" class="text-xs font-medium text-white leading-none">ผู้ใช้งาน</div>
-              <div id="nav-useremail" class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[130px]">user@vault.app</div>
+    <!-- หน้าล็อกอิน / สมัครสมาชิก -->
+    <div id="authSection" class="min-h-screen flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-blue-600 rounded-2xl mx-auto flex items-center justify-center shadow-lg shadow-blue-600/30 mb-4">
+                    <i data-lucide="cloud" class="w-9 h-9 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-white">VaultCloud</h1>
+                <p class="text-slate-400 text-sm mt-1">พื้นที่เก็บรูปภาพและวิดีโอส่วนตัว แชร์เฉพาะคนที่คุณเชิญ</p>
             </div>
-          </button>
 
-          <!-- Direct Logout Button -->
-          <button onclick="handleSignOut()" class="p-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 transition" title="ออกจากระบบ">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-    </header>
-
-    <!-- ================= DASHBOARD VIEW ================= -->
-    <main id="view-dashboard" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8">
-      <!-- Top Hero Banner -->
-      <div class="glass rounded-3xl p-6 sm:p-8 mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border border-indigo-500/20">
-        <div>
-          <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 text-indigo-300 text-xs font-medium mb-3">
-            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
-            <span>ระบบควบคุมสิทธิ์แบบ Invite-Only</span>
-          </div>
-          <h1 class="text-2xl sm:text-3xl font-bold text-white">คลังภาพและวิดีโอส่วนตัวของคุณ</h1>
-          <p class="text-sm text-slate-400 mt-1.5 max-w-2xl">
-            อัปโหลดรูปภาพและวิดีโอได้หลายไฟล์พร้อมกัน เฉพาะคุณและเพื่อนที่คุณระบุอีเมลหรือรหัส UID เชิญเท่านั้นจึงจะเปิดดูและร่วมคอมเมนต์ได้
-          </p>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 shrink-0">
-          <button onclick="openModal('create-album-modal')" class="px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium text-sm shadow-lg shadow-indigo-600/25 flex items-center gap-2 transition">
-            <i data-lucide="folder-plus" class="w-4 h-4"></i>
-            <span>สร้างอัลบั้มส่วนตัวใหม่</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Album Filter Tabs & Quick ID Copy -->
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-        <div class="flex items-center gap-2 bg-vault-900/90 p-1.5 rounded-2xl border border-white/10 w-fit">
-          <button id="dash-tab-mine" onclick="switchDashboardTab('mine')" class="px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 text-white flex items-center gap-2 transition">
-            <i data-lucide="folder-lock" class="w-4 h-4"></i>
-            <span>อัลบั้มของฉัน</span>
-            <span id="count-mine" class="px-2 py-0.5 text-xs rounded-full bg-white/20">0</span>
-          </button>
-          <button id="dash-tab-shared" onclick="switchDashboardTab('shared')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white flex items-center gap-2 transition">
-            <i data-lucide="users" class="w-4 h-4"></i>
-            <span>อัลบั้มที่แชร์กับฉัน</span>
-            <span id="count-shared" class="px-2 py-0.5 text-xs rounded-full bg-white/10">0</span>
-          </button>
-        </div>
-
-        <!-- Copy My ID Quick Helper -->
-        <div class="flex items-center gap-2 text-xs text-slate-400 bg-vault-900/70 px-3.5 py-2 rounded-xl border border-white/5">
-          <span>ส่งให้เพื่อนเชิญ:</span>
-          <code id="quick-user-identifier" class="text-indigo-300 font-mono truncate max-w-[160px]">...</code>
-          <button onclick="copyUserEmail()" class="px-2 py-1 hover:bg-white/10 rounded-lg text-emerald-300 transition" title="คัดลอกอีเมล">
-            อีเมล
-          </button>
-          <button onclick="copyUserUid()" class="px-2 py-1 hover:bg-white/10 rounded-lg text-indigo-300 transition" title="คัดลอก UID">
-            UID
-          </button>
-        </div>
-      </div>
-
-      <!-- Albums Grid -->
-      <div id="albums-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-
-      <!-- Empty State -->
-      <div id="albums-empty" class="hidden glass rounded-3xl p-12 text-center border border-dashed border-white/15">
-        <div class="w-16 h-16 rounded-2xl bg-vault-800 flex items-center justify-center mx-auto mb-4 text-slate-400">
-          <i data-lucide="images" class="w-8 h-8"></i>
-        </div>
-        <h3 id="empty-title" class="text-lg font-semibold text-white">ยังไม่มีอัลบั้มส่วนตัว</h3>
-        <p id="empty-desc" class="text-sm text-slate-400 mt-1 max-w-md mx-auto">เริ่มต้นสร้างอัลบั้มแรกของคุณเพื่อเก็บรูปภาพและวิดีโอ และเชิญเพื่อนสนิทเข้ามาดูร่วมกัน</p>
-        <button id="empty-cta" onclick="openModal('create-album-modal')" class="mt-5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium inline-flex items-center gap-2 transition">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>สร้างอัลบั้มแรก</span>
-        </button>
-      </div>
-    </main>
-
-    <!-- ================= ALBUM DETAIL VIEW ================= -->
-    <main id="view-album-detail" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-      <!-- Breadcrumb & Back -->
-      <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <button onclick="navigateToDashboard()" class="inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white bg-vault-800/80 hover:bg-vault-700 px-4 py-2 rounded-xl border border-white/10 transition">
-          <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          <span>กลับไปหน้ารวมอัลบั้ม</span>
-        </button>
-
-        <div id="album-owner-controls" class="flex flex-wrap items-center gap-2.5">
-          <button onclick="openInviteModal()" class="px-4 py-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 text-sm font-medium flex items-center gap-2 transition">
-            <i data-lucide="user-plus" class="w-4 h-4"></i>
-            <span>จัดการผู้ได้รับเชิญ / เชิญเพื่อน</span>
-            <span id="detail-invited-count" class="px-1.5 py-0.2 bg-emerald-500/30 rounded-md text-xs">0</span>
-          </button>
-          <button id="btn-delete-album" onclick="confirmDeleteAlbum()" class="p-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/25 transition" title="ลบอัลบั้มนี้">
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
-          </button>
-        </div>
-      </div>
-
-      <!-- Album Header Card -->
-      <div class="glass rounded-3xl p-6 mb-6 border border-white/10">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2.5 mb-2">
-              <span id="detail-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">เจ้าของอัลบั้ม</span>
-              <span class="text-xs text-slate-400 flex items-center gap-1">
-                <i data-lucide="shield" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>เฉพาะผู้ได้รับเชิญเท่านั้น</span>
-              </span>
+            <!-- สลับแท็บ -->
+            <div class="grid grid-cols-2 gap-2 bg-slate-900/80 p-1.5 rounded-xl mb-6">
+                <button type="button" id="tabLogin" onclick="switchAuthTab('login')" class="py-2.5 rounded-lg text-sm font-medium bg-blue-600 text-white transition">เข้าสู่ระบบ</button>
+                <button type="button" id="tabRegister" onclick="switchAuthTab('register')" class="py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white transition">สมัครสมาชิกใหม่</button>
             </div>
-            <h1 id="detail-title" class="text-2xl sm:text-3xl font-bold text-white">ชื่ออัลบั้ม</h1>
-            <p id="detail-desc" class="text-sm text-slate-400 mt-1">รายละเอียดอัลบั้ม</p>
-          </div>
 
-          <!-- Upload Action Button -->
-          <div class="shrink-0">
-            <button onclick="openUploadModal()" class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-medium text-sm shadow-lg shadow-indigo-600/25 flex items-center justify-center gap-2 transition">
-              <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-              <span>อัปโหลดรูปภาพ / วิดีโอ (หลายไฟล์)</span>
+            <!-- ฟอร์ม -->
+            <form id="authForm" onsubmit="handleAuth(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5">อีเมล (Email)</label>
+                    <input type="email" id="authEmail" required placeholder="name@example.com" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5">รหัสผ่าน (Password)</label>
+                    <input type="password" id="authPassword" required minlength="6" placeholder="อย่างน้อย 6 ตัวอักษร" class="w-full bg-slate-900/90 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <button type="submit" id="authSubmitBtn" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl shadow-lg shadow-blue-600/25 transition">
+                    เข้าสู่ระบบ
+                </button>
+            </form>
+
+            <div class="relative my-6 text-center">
+                <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-800"></div></div>
+                <span class="relative bg-slate-900 px-3 text-xs text-slate-500">หรือดำเนินการต่อด้วย</span>
+            </div>
+
+            <button type="button" onclick="loginWithGoogle()" class="w-full bg-white hover:bg-slate-100 text-slate-900 font-medium py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                <svg class="w-5 h-5" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/><path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/></svg>
+                เข้าสู่ระบบด้วย Google
             </button>
-          </div>
         </div>
-      </div>
-
-      <!-- Media Filter Bar -->
-      <div class="flex items-center justify-between mb-5">
-        <div class="flex items-center gap-2">
-          <button onclick="filterMedia('all')" id="filter-all" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 text-white transition">ทั้งหมด</button>
-          <button onclick="filterMedia('image')" id="filter-image" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-vault-800 text-slate-300 hover:text-white transition">รูปภาพ</button>
-          <button onclick="filterMedia('video')" id="filter-video" class="px-3.5 py-1.5 rounded-xl text-xs font-medium bg-vault-800 text-slate-300 hover:text-white transition">วิดีโอ</button>
-        </div>
-        <span id="media-total-label" class="text-xs text-slate-400">0 รายการ</span>
-      </div>
-
-      <!-- Media Grid -->
-      <div id="media-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
-
-      <!-- Empty Media State -->
-      <div id="media-empty" class="hidden glass rounded-3xl p-12 text-center border border-dashed border-white/15">
-        <div class="w-14 h-14 rounded-2xl bg-vault-800 flex items-center justify-center mx-auto mb-3 text-indigo-400">
-          <i data-lucide="image-plus" class="w-7 h-7"></i>
-        </div>
-        <h3 class="text-base font-semibold text-white">อัลบั้มนี้ยังไม่มีรูปภาพหรือวิดีโอ</h3>
-        <p class="text-xs text-slate-400 mt-1">กดปุ่ม "อัปโหลดรูปภาพ / วิดีโอ" เพื่อเพิ่มไฟล์หลายรายการพร้อมกัน</p>
-        <button onclick="openUploadModal()" class="mt-4 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium inline-flex items-center gap-1.5 transition">
-          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-          <span>เลือกไฟล์อัปโหลดทันที</span>
-        </button>
-      </div>
-    </main>
-  </div>
-
-  <!-- ================= MODALS ================= -->
-
-  <!-- 1. Create Album Modal -->
-  <div id="create-album-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-md rounded-3xl p-6 border border-white/15 shadow-2xl">
-      <div class="flex items-center justify-between mb-5">
-        <h3 class="text-lg font-bold text-white flex items-center gap-2">
-          <i data-lucide="folder-plus" class="w-5 h-5 text-indigo-400"></i>
-          <span>สร้างอัลบั้มส่วนตัวใหม่</span>
-        </h3>
-        <button onclick="closeModal('create-album-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-      <form onsubmit="handleCreateAlbum(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">ชื่ออัลบั้ม *</label>
-          <input type="text" id="new-album-title" required placeholder="เช่น ทริปเชียงใหม่ 2026, รูปครอบครัวลับเฉพาะ" class="w-full bg-vault-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">คำอธิบายเพิ่มเติม</label>
-          <textarea id="new-album-desc" rows="3" placeholder="รายละเอียดเกี่ยวกับอัลบั้มนี้..." class="w-full bg-vault-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
-        </div>
-        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-200 cursor-pointer">
-          <input type="checkbox" id="new-album-share-cloudinary" checked class="mt-0.5 rounded border-white/20 bg-vault-950 text-indigo-600 focus:ring-indigo-500" />
-          <span>อนุญาตให้เพื่อนที่ได้รับเชิญใช้พื้นที่ฝากไฟล์ <strong>Cloudinary</strong> ของฉันอัปโหลดลงอัลบั้มนี้ได้ (เพื่อนไม่ต้องสมัคร Cloudinary เอง)</span>
-        </label>
-        <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200 flex items-start gap-2.5">
-          <i data-lucide="lock" class="w-4 h-4 shrink-0 mt-0.5 text-indigo-400"></i>
-          <span>อัลบั้มนี้จะถูกตั้งค่าเป็น <strong>ส่วนตัว (Invite-Only)</strong> โดยอัตโนมัติ คุณสามารถเชิญเพื่อนเข้ามาดูได้หลังจากสร้างเสร็จ</span>
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('create-album-modal')" class="px-4 py-2 rounded-xl bg-vault-800 hover:bg-vault-700 text-slate-300 text-sm">ยกเลิก</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">สร้างอัลบั้ม</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 1.5 Cloudinary Free Storage Config Modal -->
-  <div id="cloudinary-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-lg rounded-3xl p-6 border border-sky-500/30 shadow-2xl max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center">
-            <i data-lucide="cloud-upload" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-white">ตั้งค่าพื้นที่ฝากรูป/วิดีโอฟรี (Cloudinary)</h3>
-            <p class="text-xs text-slate-400">ใช้พื้นที่ฟรี 25 GB แทน Firebase Storage โดยไม่ต้องผูกบัตรเครดิต</p>
-          </div>
-        </div>
-        <button onclick="closeModal('cloudinary-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <!-- 3-Step Thai Guide -->
-      <div class="p-3.5 rounded-2xl bg-vault-950/90 border border-white/10 text-xs text-slate-300 space-y-2 mb-4">
-        <div class="font-semibold text-sky-300 flex items-center gap-1.5">
-          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
-          <span>วิธีรับค่าฟรีใน 2 นาที (ซิงก์อัตโนมัติทั้งคอมและมือถือ):</span>
-        </div>
-        <ol class="list-decimal list-inside space-y-1.5 text-slate-300 leading-relaxed">
-          <li>สมัครฟรีที่ <a href="https://cloudinary.com/users/register_free" target="_blank" class="text-sky-400 underline font-medium">cloudinary.com</a> (ไม่ต้องใส่บัตร) แล้วคัดลอก <strong class="text-white">Cloud Name</strong> จากหน้า Dashboard</li>
-          <li>ไปที่เมนู <strong class="text-white">Settings (รูปเฟือง) &rarr; Upload &rarr; Add upload preset</strong></li>
-          <li>ตั้งค่า Signing Mode เป็น <strong class="text-emerald-300">Unsigned</strong> ตั้งชื่อ Preset แล้วกด Save จากนั้นนำชื่อมาวางด้านล่าง</li>
-        </ol>
-      </div>
-
-      <form onsubmit="handleSaveCloudinaryConfig(event)" class="space-y-4">
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Cloud Name *</label>
-          <input type="text" id="input-cloud-name" required placeholder="เช่น dxyz123ab" class="w-full bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-sky-500" />
-        </div>
-        <div>
-          <label class="block text-xs font-medium text-slate-300 mb-1.5">Unsigned Upload Preset *</label>
-          <input type="text" id="input-upload-preset" required placeholder="เช่น vaultcloud_unsigned" class="w-full bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-sky-500" />
-        </div>
-        <div class="flex justify-end gap-2 pt-2">
-          <button type="button" onclick="closeModal('cloudinary-modal')" class="px-4 py-2 rounded-xl bg-vault-800 hover:bg-vault-700 text-slate-300 text-sm">ปิด</button>
-          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium flex items-center gap-1.5">
-            <i data-lucide="save" class="w-4 h-4"></i>
-            <span>บันทึกและซิงก์กับบัญชี</span>
-          </button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2. Manage Invites Modal -->
-  <div id="invite-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-lg rounded-3xl p-6 border border-white/15 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="text-lg font-bold text-white flex items-center gap-2">
-            <i data-lucide="user-plus" class="w-5 h-5 text-emerald-400"></i>
-            <span>จัดการผู้ได้รับเชิญเข้าอัลบั้ม</span>
-          </h3>
-          <p class="text-xs text-slate-400 mt-0.5">เพิ่มอีเมลหรือ User UID ของเพื่อนเพื่ออนุญาตให้เข้าชมและอัปโหลด</p>
-        </div>
-        <button onclick="closeModal('invite-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <!-- Add Friend Form -->
-      <form onsubmit="handleAddInvite(event)" class="flex gap-2 mb-5">
-        <input type="text" id="invite-input" required placeholder="กรอกอีเมลเพื่อน (เช่น friend@gmail.com) หรือ UID" class="flex-1 bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium shrink-0 flex items-center gap-1.5">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          <span>ส่งคำเชิญ</span>
-        </button>
-      </form>
-
-      <!-- Invited Members List -->
-      <div>
-        <div class="text-xs font-medium text-slate-400 mb-2.5 flex items-center justify-between">
-          <span>รายชื่อเพื่อนที่ได้รับเชิญ</span>
-          <span id="invite-modal-count" class="text-emerald-400">0 คน</span>
-        </div>
-        <div id="invited-users-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 3. Multi-File Upload Modal -->
-  <div id="upload-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-2xl rounded-3xl p-6 border border-white/15 shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="text-lg font-bold text-white flex items-center gap-2">
-            <i data-lucide="upload-cloud" class="w-5 h-5 text-indigo-400"></i>
-            <span>อัปโหลดรูปภาพและวิดีโอหลายไฟล์</span>
-          </h3>
-          <p class="text-xs text-slate-400">รองรับไฟล์รูปภาพ (JPG, PNG, WEBP, GIF) และวิดีโอ (MP4, MOV, WEBM)</p>
-        </div>
-        <button onclick="closeModal('upload-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <!-- Dropzone -->
-      <div id="dropzone" onclick="document.getElementById('file-picker').click()" class="border-2 border-dashed border-indigo-500/40 hover:border-indigo-400 bg-vault-950/60 hover:bg-vault-900/80 rounded-2xl p-8 text-center cursor-pointer transition mb-4">
-        <input type="file" id="file-picker" multiple accept="image/*,video/*" class="hidden" onchange="handleFilesSelected(this.files)" />
-        <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-3">
-          <i data-lucide="files" class="w-6 h-6"></i>
-        </div>
-        <p class="text-sm font-medium text-white">คลิกเพื่อเลือกไฟล์ หรือลากรูปภาพ/วิดีโอมาวางที่นี่</p>
-        <p class="text-xs text-slate-400 mt-1">สามารถเลือกได้หลายไฟล์พร้อมกันในครั้งเดียว</p>
-      </div>
-
-      <!-- Caption Input -->
-      <div class="mb-4">
-        <label class="block text-xs font-medium text-slate-300 mb-1">คำบรรยายสำหรับชุดไฟล์นี้ (ไม่บังคับ)</label>
-        <input type="text" id="upload-batch-caption" placeholder="พิมพ์ข้อความสั้นๆ บรรยายความทรงจำ..." class="w-full bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-indigo-500" />
-      </div>
-
-      <!-- Selected Files Preview Queue -->
-      <div id="upload-queue" class="flex-1 overflow-y-auto space-y-2.5 mb-4 pr-1"></div>
-
-      <!-- Actions -->
-      <div class="flex items-center justify-between pt-3 border-t border-white/10">
-        <span id="upload-summary-text" class="text-xs text-slate-400">ยังไม่ได้เลือกไฟล์</span>
-        <div class="flex gap-2">
-          <button onclick="closeModal('upload-modal')" class="px-4 py-2 rounded-xl bg-vault-800 hover:bg-vault-700 text-slate-300 text-sm">ปิด</button>
-          <button id="start-upload-btn" onclick="startBatchUpload()" disabled class="px-5 py-2 rounded-xl bg-indigo-600 disabled:opacity-40 hover:bg-indigo-500 text-white text-sm font-medium flex items-center gap-2 transition">
-            <i data-lucide="send" class="w-4 h-4"></i>
-            <span>เริ่มอัปโหลดทั้งหมด</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 4. Fullscreen Lightbox & Friend Comments Modal -->
-  <div id="lightbox-modal" class="fixed inset-0 z-50 bg-black/95 backdrop-blur-md hidden flex-col lg:flex-row">
-    <!-- Media Stage (Left/Top) -->
-    <div class="flex-1 relative flex items-center justify-center p-4 sm:p-8 overflow-hidden">
-      <button onclick="closeLightbox()" class="absolute top-4 left-4 z-20 p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white backdrop-blur transition">
-        <i data-lucide="x" class="w-5 h-5"></i>
-      </button>
-
-      <div class="absolute top-4 right-4 z-20 flex items-center gap-2">
-        <a id="lightbox-download" href="#" download target="_blank" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white backdrop-blur transition" title="ดาวน์โหลดไฟล์">
-          <i data-lucide="download" class="w-5 h-5"></i>
-        </a>
-        <button id="lightbox-delete-btn" onclick="deleteCurrentMedia()" class="p-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 backdrop-blur transition" title="ลบไฟล์นี้">
-          <i data-lucide="trash-2" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div id="lightbox-media-container" class="max-w-full max-h-[75vh] lg:max-h-[88vh] flex items-center justify-center"></div>
     </div>
 
-    <!-- Social & Details Sidebar (Right/Bottom) -->
-    <div class="w-full lg:w-96 bg-vault-900 border-t lg:border-t-0 lg:border-l border-white/10 flex flex-col max-h-[45vh] lg:max-h-screen">
-      <div class="p-4 border-b border-white/10">
-        <div class="flex items-center gap-2.5">
-          <div id="lb-uploader-avatar" class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold text-white">U</div>
-          <div>
-            <div id="lb-uploader-name" class="text-sm font-medium text-white">ผู้อัปโหลด</div>
-            <div id="lb-upload-time" class="text-[11px] text-slate-400">เมื่อสักครู่</div>
-          </div>
-        </div>
-        <p id="lb-caption" class="text-sm text-slate-200 mt-3"></p>
-
-        <!-- Quick Reactions -->
-        <div class="flex items-center gap-2 mt-3 pt-3 border-t border-white/5">
-          <button onclick="toggleReaction('❤️')" class="px-3 py-1.5 rounded-xl bg-vault-800 hover:bg-vault-700 text-xs flex items-center gap-1.5 transition">
-            <span>❤️</span> <span id="react-heart">0</span>
-          </button>
-          <button onclick="toggleReaction('🔥')" class="px-3 py-1.5 rounded-xl bg-vault-800 hover:bg-vault-700 text-xs flex items-center gap-1.5 transition">
-            <span>🔥</span> <span id="react-fire">0</span>
-          </button>
-          <button onclick="toggleReaction('😂')" class="px-3 py-1.5 rounded-xl bg-vault-800 hover:bg-vault-700 text-xs flex items-center gap-1.5 transition">
-            <span>😂</span> <span id="react-laugh">0</span>
-          </button>
-          <button onclick="toggleReaction('😍')" class="px-3 py-1.5 rounded-xl bg-vault-800 hover:bg-vault-700 text-xs flex items-center gap-1.5 transition">
-            <span>😍</span> <span id="react-love">0</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Comments Stream -->
-      <div id="lb-comments-list" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
-
-      <!-- Add Comment Form -->
-      <form onsubmit="handleAddComment(event)" class="p-3 border-t border-white/10 flex gap-2 bg-vault-950">
-        <input type="text" id="lb-comment-input" required placeholder="เขียนความคิดเห็นถึงเพื่อน..." class="flex-1 bg-vault-900 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-indigo-500" />
-        <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">ส่ง</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- 5. User Profile & UID Modal -->
-  <div id="profile-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-md rounded-3xl p-6 border border-white/15 shadow-2xl">
-      <div class="flex items-center justify-between mb-5">
-        <h3 class="text-lg font-bold text-white">ข้อมูลบัญชีและความปลอดภัย</h3>
-        <button onclick="closeModal('profile-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
-
-      <div class="space-y-4">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">ชื่อที่แสดง (Display Name)</label>
-          <div class="flex gap-2">
-            <input type="text" id="profile-name-input" class="flex-1 bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white" />
-            <button onclick="updateUserProfileName()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-medium">บันทึก</button>
-          </div>
-        </div>
-
-        <div class="p-3.5 rounded-2xl bg-vault-950 border border-white/10 space-y-2.5">
-          <div>
-            <span class="text-[11px] text-slate-400 block">อีเมลของคุณ (ใช้รับคำเชิญจากเพื่อน)</span>
-            <div class="flex items-center justify-between mt-0.5">
-              <code id="profile-email-display" class="text-xs text-emerald-400 font-mono">...</code>
-              <button onclick="copyUserEmail()" class="text-xs text-indigo-400 hover:underline">คัดลอก</button>
+    <!-- หน้าแอปหลัก -->
+    <div id="appSection" class="hidden flex-1 flex flex-col">
+        <!-- แถบด้านบน -->
+        <header class="glass sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center">
+                    <i data-lucide="cloud" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h2 class="font-bold text-white leading-tight">VaultCloud</h2>
+                    <p id="userEmailDisplay" class="text-[11px] text-slate-400 truncate max-w-[160px]"></p>
+                </div>
             </div>
-          </div>
-          <div class="border-t border-white/5 pt-2.5">
-            <span class="text-[11px] text-slate-400 block">User UID (รหัสประจำตัวระบบ)</span>
-            <div class="flex items-center justify-between mt-0.5">
-              <code id="profile-uid-display" class="text-xs text-indigo-300 font-mono truncate max-w-[240px]">...</code>
-              <button onclick="copyUserUid()" class="text-xs text-indigo-400 hover:underline">คัดลอก</button>
+            <div class="flex items-center gap-2">
+                <button onclick="openInviteModal()" class="p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-200 flex items-center gap-1.5 text-xs">
+                    <i data-lucide="users" class="w-4 h-4 text-blue-400"></i>
+                    <span class="hidden sm:inline">เชิญเพื่อน</span>
+                </button>
+                <button onclick="openSettingsModal()" class="p-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-slate-200" title="ตั้งค่า">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                </button>
+                <button onclick="logout()" class="p-2 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 rounded-xl" title="ออกจากระบบ">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
             </div>
-          </div>
-        </div>
+        </header>
 
-        <button onclick="handleSignOut()" class="w-full py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/25 text-sm font-medium flex items-center justify-center gap-2 transition">
-          <i data-lucide="log-out" class="w-4 h-4"></i>
-          <span>ออกจากระบบ</span>
-        </button>
-      </div>
+        <!-- พื้นที่เลือกอัลบั้มและอัปโหลด -->
+        <main class="flex-1 max-w-6xl w-full mx-auto p-4 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 p-3.5 rounded-2xl border border-slate-800">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="folder-heart" class="w-5 h-5 text-blue-400"></i>
+                    <select id="vaultSelector" onchange="switchVault(this.value)" class="bg-slate-800 text-white text-sm rounded-xl px-3 py-2 border border-slate-700 focus:outline-none">
+                    </select>
+                </div>
+
+                <label class="cursor-pointer bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl flex items-center gap-2 shadow-lg shadow-blue-600/20 transition">
+                    <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                    <span>อัปโหลดรูป / วิดีโอ</span>
+                    <input type="file" id="fileInput" accept="image/*,video/*" multiple class="hidden" onchange="handleFileUpload(event)">
+                </label>
+            </div>
+
+            <!-- แถบสถานะการอัปโหลด -->
+            <div id="uploadProgressBox" class="hidden glass p-4 rounded-2xl">
+                <div class="flex justify-between text-xs mb-1.5">
+                    <span id="uploadStatusText" class="text-blue-400">กำลังอัปโหลด...</span>
+                    <span id="uploadPercentText" class="text-slate-300">0%</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2">
+                    <div id="uploadProgressBar" class="bg-blue-500 h-2 rounded-full transition-all" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- แกลเลอรีแสดงไฟล์ -->
+            <div id="mediaGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+            <div id="emptyState" class="hidden text-center py-20 text-slate-500">
+                <i data-lucide="image" class="w-12 h-12 mx-auto mb-3 opacity-40"></i>
+                <p>ยังไม่มีรูปภาพหรือวิดีโอในพื้นที่นี้</p>
+            </div>
+        </main>
     </div>
-  </div>
 
-  <!-- 6. Firebase Security Rules Guide Modal (Tailored for project jjjj-399a7) -->
-  <div id="rules-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-2xl rounded-3xl p-6 border border-amber-500/30 shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3">
-  <!-- 6. Firebase Security Rules Guide Modal (Firestore Only - No Storage Needed) -->
-  <div id="rules-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-2xl rounded-3xl p-6 border border-amber-500/30 shadow-2xl max-h-[90vh] flex flex-col">
-      <div class="flex items-center justify-between mb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
-            <i data-lucide="shield-alert" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="text-base font-bold text-white">ตั้งค่า Firestore Security Rules (โปรเจกต์ jjjj-399a7)</h3>
-            <p class="text-xs text-slate-400">ไม่ต้องเปิด Firebase Storage — คัดลอกกฎนี้ไปวางใน Firestore Database &rarr; Rules ได้เลย</p>
-          </div>
+    <!-- Modal ตั้งค่า -->
+    <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-white">ตั้งค่าระบบจัดเก็บไฟล์</h3>
+                <button onclick="closeModal('settingsModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="space-y-3 text-sm">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Cloudinary Cloud Name</label>
+                    <input type="text" id="cfgCloudName" placeholder="เช่น efiidoub" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1">Upload Preset (Unsigned)</label>
+                    <input type="text" id="cfgUploadPreset" placeholder="เช่น yyhyyhhh" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white">
+                </div>
+            </div>
+            <button onclick="saveCloudinaryConfig()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2.5 rounded-xl">บันทึกการตั้งค่า</button>
         </div>
-        <button onclick="closeModal('rules-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
-      </div>
+    </div>
 
-      <div class="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
-        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-200 leading-relaxed">
-          <strong>เช็กลิสต์เปิดใช้งานบนมือถือ (GitHub Pages):</strong><br/>
-          1. ไปที่ <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong> แล้วเพิ่มโดเมน GitHub Pages ของคุณ (เช่น <code class="text-white">username.github.io</code>)<br/>
-          2. ไปที่ <strong>Firestore Database &rarr; Rules</strong> วางโค้ดด้านล่างแล้วกด <strong>Publish</strong>
+    <!-- Modal เชิญเพื่อน -->
+    <div id="inviteModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-lg text-white">แชร์พื้นที่ให้เพื่อน</h3>
+                <button onclick="closeModal('inviteModal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-xs text-slate-400">กรอกอีเมลของเพื่อนที่สมัครสมาชิก VaultCloud แล้ว เพื่อให้เข้ามาดูและอัปโหลดรูปในพื้นที่ของคุณได้</p>
+            <div class="flex gap-2">
+                <input type="email" id="inviteEmailInput" placeholder="friend@example.com" class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                <button onclick="inviteMember()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm px-4 rounded-xl">เพิ่ม</button>
+            </div>
+            <div id="memberList" class="space-y-2 max-h-48 overflow-y-auto pt-2"></div>
         </div>
+    </div>
 
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-semibold text-amber-300">Firestore Database Rules (รองรับซิงก์ตั้งค่า Cloudinary และสิทธิ์ Invite-Only)</span>
-            <button onclick="copyCodeBlock('firestore-rules-code')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center gap-1">
-              <i data-lucide="copy" class="w-3 h-3"></i> คัดลอกโค้ด
+    <!-- Modal ดูรูป/วิดีโอเต็มจอ -->
+    <div id="previewModal" class="hidden fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" onclick="closeModal('previewModal')">
+        <div class="max-w-4xl max-h-[90vh] relative" onclick="event.stopPropagation()">
+            <button onclick="closeModal('previewModal')" class="absolute -top-10 right-0 text-white hover:text-slate-300 flex items-center gap-1 text-sm">
+                <i data-lucide="x" class="w-5 h-5"></i> ปิด
             </button>
-          </div>
-          <pre id="firestore-rules-code" class="bg-vault-950 p-3.5 rounded-xl border border-white/10 text-slate-300 font-mono overflow-x-auto leading-relaxed">rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isAlbumMember(albumData) {
-      return isSignedIn() && (
-        albumData.ownerId == request.auth.uid ||
-        (albumData.allowedUids != null && request.auth.uid in albumData.allowedUids) ||
-        (albumData.allowedEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in albumData.allowedEmails)
-      );
-    }
-
-    // ข้อมูลโปรไฟล์และการตั้งค่า Cloudinary ส่วนตัวของผู้ใช้แต่ละคน
-    match /users/{userId} {
-      allow read, write: if isSignedIn() && request.auth.uid == userId;
-    }
-
-    // คอลเลกชันอัลบั้มส่วนตัว (Invite-Only)
-    match /albums/{albumId} {
-      allow read: if isAlbumMember(resource.data);
-      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
-
-      match /media/{mediaId} {
-        allow read, create, update: if isAlbumMember(get(/databases/$(database)/documents/albums/$(albumId)).data);
-        allow delete: if isSignedIn() && (
-          resource.data.uploadedBy == request.auth.uid ||
-          resource.data.uploaderId == request.auth.uid ||
-          get(/databases/$(database)/documents/albums/$(albumId)).data.ownerId == request.auth.uid
-        );
-
-        match /comments/{commentId} {
-          allow read, create: if isAlbumMember(get(/databases/$(database)/documents/albums/$(albumId)).data);
-        }
-      }
-    }
-  }
-}</pre>
+            <div id="previewContent" class="flex items-center justify-center"></div>
         </div>
-      </div>
     </div>
-  </div>
 
-  <!-- Confirm Delete Modal -->
-  <div id="confirm-modal" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
-    <div class="glass w-full max-w-sm rounded-3xl p-6 border border-white/15 text-center">
-      <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-3">
-        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
-      </div>
-      <h4 id="confirm-title" class="text-base font-bold text-white">ยืนยันการลบข้อมูล</h4>
-      <p id="confirm-message" class="text-xs text-slate-400 mt-1">การดำเนินการนี้ไม่สามารถย้อนกลับได้</p>
-      <div class="flex gap-2 mt-5">
-        <button onclick="closeModal('confirm-modal')" class="flex-1 py-2 rounded-xl bg-vault-800 hover:bg-vault-700 text-slate-300 text-xs font-medium">ยกเลิก</button>
-        <button id="confirm-yes-btn" class="flex-1 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium">ยืนยันการลบ</button>
-      </div>
-    </div>
-  </div>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, arrayUnion, arrayRemove, collection, addDoc, query, where, orderBy, onSnapshot, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-  <!-- ================= FIREBASE & APPLICATION LOGIC ================= -->
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import {
-      getAuth,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
-      GoogleAuthProvider,
-      signInWithPopup,
-      updateProfile,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      getDoc,
-      setDoc,
-      addDoc,
-      updateDoc,
-      deleteDoc,
-      query,
-      where,
-      onSnapshot,
-      arrayUnion,
-      arrayRemove,
-      serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+        const firebaseConfig = {
+            apiKey: "AIzaSyAcvT2hAlTT5eZfnsUZJFqVeqTV4YoYoYk",
+            authDomain: "jjjj-399a7.firebaseapp.com",
+            projectId: "jjjj-399a7",
+            storageBucket: "jjjj-399a7.firebasestorage.app",
+            messagingSenderId: "996030392308",
+            appId: "1:996030392308:web:5e127b4b609ef332f1e115"
+        };
 
-    // 1. User's Exact Firebase Configuration (jjjj-399a7 — Spark Free Tier, No Storage SDK)
-    const firebaseConfig = {
-      apiKey: "AIzaSyBZM-ofCT5xWRKQ1VLSuYJc-2Aua8J43TQ",
-      authDomain: "jjjj-399a7.firebaseapp.com",
-      projectId: "jjjj-399a7",
-      storageBucket: "jjjj-399a7.firebasestorage.app",
-      messagingSenderId: "781891300327",
-      appId: "1:781891300327:web:d13f84d9f174a70f946b42",
-      measurementId: "G-ZN45T261B0"
-    };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
+        let currentUser = null;
+        let currentVaultId = null;
+        let authMode = 'login';
+        let unsubscribeMedia = null;
 
-    // 2. Global App State
-    let currentUser = null;
-    let authMode = 'login';
-    let dashboardTab = 'mine';
-    let ownedAlbums = [];
-    let sharedByEmailAlbums = [];
-    let sharedByUidAlbums = [];
-    let allAlbums = [];
-    let currentAlbum = null;
-    let albumMediaList = [];
-    let currentMediaFilter = 'all';
-    let selectedUploadFiles = [];
-    let activeLightboxMedia = null;
-    let activeMediaComments = [];
-    let userCloudinaryConfig = { cloudName: '', uploadPreset: '' };
-    let unsubOwned = null;
-    let unsubSharedEmail = null;
-    let unsubSharedUid = null;
-    let unsubscribeMedia = null;
-    let unsubscribeComments = null;
-
-    // 3. Protocol Check & Auth Initialization
-    function checkProtocolWarning() {
-      if (window.location.protocol === 'file:') {
-        document.getElementById('file-protocol-warning').classList.remove('hidden');
-      }
-    }
-
-    function initAuth() {
-      onAuthStateChanged(auth, async (user) => {
-        currentUser = user;
-        if (user) {
-          document.getElementById('auth-screen').classList.add('hidden');
-          document.getElementById('app-shell').classList.remove('hidden');
-          updateUserUI(user);
-          await loadUserCloudinaryConfig(user.uid);
-          listenToAlbums();
-        } else {
-          document.getElementById('auth-screen').classList.remove('hidden');
-          document.getElementById('app-shell').classList.add('hidden');
-          cleanupAlbumListeners();
-          if (unsubscribeMedia) unsubscribeMedia();
-          if (unsubscribeComments) unsubscribeComments();
-        }
         lucide.createIcons();
-      });
-    }
 
-    function cleanupAlbumListeners() {
-      if (unsubOwned) { unsubOwned(); unsubOwned = null; }
-      if (unsubSharedEmail) { unsubSharedEmail(); unsubSharedEmail = null; }
-      if (unsubSharedUid) { unsubSharedUid(); unsubSharedUid = null; }
-    }
-
-    // 3.5 Cloudinary Settings Sync (localStorage + Firestore users/{uid})
-    async function loadUserCloudinaryConfig(uid) {
-      const localKey = `vaultcloud_cloudinary_${uid}`;
-      try {
-        const cached = localStorage.getItem(localKey);
-        if (cached) {
-          userCloudinaryConfig = JSON.parse(cached);
-          updateCloudinaryStatusUI();
-        }
-      } catch (_) {}
-
-      try {
-        const userDoc = await getDoc(doc(db, 'users', uid));
-        if (userDoc.exists() && userDoc.data().cloudinary) {
-          userCloudinaryConfig = userDoc.data().cloudinary;
-          localStorage.setItem(localKey, JSON.stringify(userCloudinaryConfig));
-          updateCloudinaryStatusUI();
-        }
-      } catch (err) {
-        console.warn("Could not sync Cloudinary settings from Firestore:", err.message);
-      }
-    }
-
-    function updateCloudinaryStatusUI() {
-      const dot = document.getElementById('cloudinary-status-dot');
-      if (userCloudinaryConfig.cloudName && userCloudinaryConfig.uploadPreset) {
-        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
-      } else {
-        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
-      }
-    }
-
-    window.openCloudinaryModal = () => {
-      document.getElementById('input-cloud-name').value = userCloudinaryConfig.cloudName || '';
-      document.getElementById('input-upload-preset').value = userCloudinaryConfig.uploadPreset || '';
-      openModal('cloudinary-modal');
-    };
-
-    window.handleSaveCloudinaryConfig = async (e) => {
-      e.preventDefault();
-      if (!currentUser) return;
-
-      const cloudName = document.getElementById('input-cloud-name').value.trim();
-      const uploadPreset = document.getElementById('input-upload-preset').value.trim();
-      if (!cloudName || !uploadPreset) return;
-
-      userCloudinaryConfig = { cloudName, uploadPreset };
-      localStorage.setItem(`vaultcloud_cloudinary_${currentUser.uid}`, JSON.stringify(userCloudinaryConfig));
-      updateCloudinaryStatusUI();
-
-      try {
-        await setDoc(doc(db, 'users', currentUser.uid), {
-          cloudinary: userCloudinaryConfig,
-          email: (currentUser.email || '').toLowerCase(),
-          displayName: currentUser.displayName || '',
-          updatedAt: serverTimestamp()
-        }, { merge: true });
-        closeModal('cloudinary-modal');
-        showToast('บันทึกและซิงก์ค่า Cloudinary เรียบร้อยแล้ว!', 'success');
-      } catch (err) {
-        closeModal('cloudinary-modal');
-        showToast('บันทึกในเครื่องแล้ว (แต่ซิงก์ขึ้นคลาวด์ไม่สำเร็จ: ตรวจสอบ Firestore Rules)', 'warning');
-      }
-    };
-
-    window.handleEmailAuth = async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('auth-email').value.trim();
-      const password = document.getElementById('auth-password').value;
-      const name = document.getElementById('auth-name').value.trim();
-
-      try {
-        if (authMode === 'register') {
-          const cred = await createUserWithEmailAndPassword(auth, email, password);
-          if (name) {
-            await updateProfile(cred.user, { displayName: name });
-            updateUserUI(cred.user);
-          }
-          showToast('สมัครสมาชิกสำเร็จ ยินดีต้อนรับสู่ VaultCloud!', 'success');
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-          showToast('เข้าสู่ระบบสำเร็จ', 'success');
-        }
-      } catch (err) {
-        showToast('เกิดข้อผิดพลาด: ' + translateAuthError(err.code), 'error');
-      }
-    };
-
-    window.handleGoogleSignIn = async () => {
-      if (window.location.protocol === 'file:') {
-        showToast('กรุณารันผ่าน http://localhost:8080 ก่อนกดเข้าสู่ระบบด้วย Google', 'warning');
-        return;
-      }
-      try {
-        const provider = new GoogleAuthProvider();
-        await signInWithPopup(auth, provider);
-        showToast('เข้าสู่ระบบด้วย Google สำเร็จ', 'success');
-      } catch (err) {
-        showToast('ไม่สามารถเข้าสู่ระบบด้วย Google ได้: ' + translateAuthError(err.code), 'error');
-      }
-    };
-
-    window.handleSignOut = async () => {
-      closeModal('profile-modal');
-      await signOut(auth);
-      showToast('ออกจากระบบเรียบร้อยแล้ว', 'info');
-    };
-
-    window.updateUserProfileName = async () => {
-      if (!currentUser) return;
-      const newName = document.getElementById('profile-name-input').value.trim();
-      if (!newName) return;
-      try {
-        await updateProfile(currentUser, { displayName: newName });
-        updateUserUI(currentUser);
-        showToast('อัปเดตชื่อที่แสดงเรียบร้อย', 'success');
-      } catch (err) {
-        showToast('อัปเดตไม่สำเร็จ: ' + err.message, 'error');
-      }
-    };
-
-    // 5. Real-time Firestore Albums Listener (`albums` collection)
-    function listenToAlbums() {
-      if (!currentUser) return;
-      if (unsubscribeAlbums) unsubscribeAlbums();
-
-      unsubscribeAlbums = onSnapshot(collection(db, 'albums'), (snapshot) => {
-        const userUid = currentUser.uid;
-        const userEmail = (currentUser.email || '').toLowerCase();
-
-        const rawAlbums = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-
-        // Filter only albums where user is owner or explicitly invited via allowedEmails / allowedUids
-        allAlbums = rawAlbums.filter(album => {
-          const isOwner = album.ownerId === userUid;
-          const allowedEmails = (album.allowedEmails || []).map(e => e.toLowerCase());
-          const allowedUids = album.allowedUids || [];
-          return isOwner || allowedUids.includes(userUid) || (userEmail && allowedEmails.includes(userEmail));
-        });
-
-        allAlbums.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-        renderDashboardAlbums();
-
-        if (currentAlbum) {
-          const updated = allAlbums.find(a => a.id === currentAlbum.id);
-          if (updated) {
-            currentAlbum = updated;
-            renderAlbumDetailHeader();
-            renderInvitedList();
-          } else {
-            navigateToDashboard();
-            showToast('คุณไม่มีสิทธิ์เข้าถึงอัลบั้มนี้อีกต่อไป', 'warning');
-          }
-        }
-      }, (err) => {
-        console.error("Firestore albums error:", err);
-        showToast('ไม่สามารถโหลดอัลบั้มได้ (ตรวจสอบ Firestore Rules)', 'error');
-      });
-    }
-
-    // 6. Dashboard Rendering & Album Creation
-    window.switchDashboardTab = (tab) => {
-      dashboardTab = tab;
-      const btnMine = document.getElementById('dash-tab-mine');
-      const btnShared = document.getElementById('dash-tab-shared');
-
-      if (tab === 'mine') {
-        btnMine.className = "px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 text-white flex items-center gap-2 transition";
-        btnShared.className = "px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white flex items-center gap-2 transition";
-      } else {
-        btnShared.className = "px-4 py-2 rounded-xl text-sm font-medium bg-indigo-600 text-white flex items-center gap-2 transition";
-        btnMine.className = "px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white flex items-center gap-2 transition";
-      }
-      renderDashboardAlbums();
-    };
-
-    function getInvitedFriendsCount(album) {
-      const ownerEmail = (album.ownerEmail || '').toLowerCase();
-      const friendEmails = (album.allowedEmails || []).filter(e => e.toLowerCase() !== ownerEmail);
-      const friendUids = (album.allowedUids || []).filter(u => u !== album.ownerId);
-      return friendEmails.length + friendUids.length;
-    }
-
-    function renderDashboardAlbums() {
-      const myAlbums = allAlbums.filter(a => a.ownerId === currentUser.uid);
-      const sharedAlbums = allAlbums.filter(a => a.ownerId !== currentUser.uid);
-
-      document.getElementById('count-mine').textContent = myAlbums.length;
-      document.getElementById('count-shared').textContent = sharedAlbums.length;
-
-      const listToShow = dashboardTab === 'mine' ? myAlbums : sharedAlbums;
-      const grid = document.getElementById('albums-grid');
-      const empty = document.getElementById('albums-empty');
-
-      if (listToShow.length === 0) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        if (dashboardTab === 'shared') {
-          document.getElementById('empty-title').textContent = 'ยังไม่มีอัลบั้มที่เพื่อนแชร์ให้คุณ';
-          document.getElementById('empty-desc').textContent = 'คัดลอกอีเมลหรือ UID ของคุณส่งให้เพื่อน เพื่อเพิ่มคุณเข้าสู่อัลบั้มส่วนตัว';
-          document.getElementById('empty-cta').classList.add('hidden');
-        } else {
-          document.getElementById('empty-title').textContent = 'ยังไม่มีอัลบั้มส่วนตัว';
-          document.getElementById('empty-desc').textContent = 'เริ่มต้นสร้างอัลบั้มแรกของคุณเพื่อเก็บรูปภาพและวิดีโอ และเชิญเพื่อนสนิทเข้ามาดูร่วมกัน';
-          document.getElementById('empty-cta').classList.remove('hidden');
-        }
-        return;
-      }
-
-      empty.classList.add('hidden');
-      grid.innerHTML = listToShow.map(album => {
-        const isOwner = album.ownerId === currentUser.uid;
-        const invitedCount = getInvitedFriendsCount(album);
-        const coverHtml = album.coverUrl
-          ? `<img src="${album.coverUrl}" alt="${escapeHtml(album.title)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`
-          : `<div class="w-full h-full bg-gradient-to-br from-indigo-900/50 via-vault-800 to-slate-900 flex items-center justify-center">
-               <i data-lucide="folder-lock" class="w-12 h-12 text-indigo-400/50"></i>
-             </div>`;
-
-        return `
-          <div onclick="openAlbum('${album.id}')" class="glass-card rounded-3xl overflow-hidden cursor-pointer group flex flex-col">
-            <div class="h-44 relative overflow-hidden bg-vault-950">
-              ${coverHtml}
-              <div class="absolute inset-0 bg-gradient-to-t from-vault-950 via-transparent to-black/30"></div>
-              <div class="absolute top-3 left-3 flex items-center gap-1.5">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium backdrop-blur-md ${isOwner ? 'bg-indigo-600/80 text-white' : 'bg-emerald-600/80 text-white'}">
-                  ${isOwner ? 'ของฉัน' : 'แชร์โดย ' + escapeHtml(album.ownerName || 'เพื่อน')}
-                </span>
-              </div>
-              <div class="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-black/60 backdrop-blur-md text-[11px] text-slate-200 flex items-center gap-1">
-                <i data-lucide="users" class="w-3 h-3 text-emerald-400"></i>
-                <span>${invitedCount} เพื่อนที่เชิญ</span>
-              </div>
-            </div>
-            <div class="p-5 flex-1 flex flex-col justify-between">
-              <div>
-                <h3 class="text-base font-bold text-white group-hover:text-indigo-300 transition line-clamp-1">${escapeHtml(album.title)}</h3>
-                <p class="text-xs text-slate-400 mt-1 line-clamp-2">${escapeHtml(album.description || 'ไม่มีคำอธิบายเพิ่มเติม')}</p>
-              </div>
-              <div class="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
-                <span class="flex items-center gap-1 text-emerald-400/90">
-                  <i data-lucide="lock" class="w-3 h-3"></i> เข้ารหัสเฉพาะผู้ได้รับเชิญ
-                </span>
-                <span class="text-indigo-400 font-medium group-hover:translate-x-1 transition">เปิดดู &rarr;</span>
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    window.handleCreateAlbum = async (e) => {
-      e.preventDefault();
-      if (!currentUser) return;
-
-      const title = document.getElementById('new-album-title').value.trim();
-      const description = document.getElementById('new-album-desc').value.trim();
-      if (!title) return;
-
-      const ownerEmailLower = (currentUser.email || '').toLowerCase();
-
-      try {
-        const docRef = await addDoc(collection(db, 'albums'), {
-          title,
-          description,
-          ownerId: currentUser.uid,
-          ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'ผู้สร้างอัลบั้ม'),
-          ownerEmail: ownerEmailLower,
-          allowedEmails: ownerEmailLower ? [ownerEmailLower] : [],
-          allowedUids: [currentUser.uid],
-          coverUrl: '',
-          createdAt: serverTimestamp()
-    // 5. Real-time Firestore Albums Listener (Scoped queries matching Firestore Security Rules)
-    function mergeAndRenderAlbums() {
-      const map = new Map();
-      [...ownedAlbums, ...sharedByEmailAlbums, ...sharedByUidAlbums].forEach(album => {
-        map.set(album.id, album);
-      });
-      allAlbums = Array.from(map.values());
-      allAlbums.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-      renderDashboardAlbums();
-
-      if (currentAlbum) {
-        const updated = allAlbums.find(a => a.id === currentAlbum.id);
-        if (updated) {
-          currentAlbum = updated;
-          renderAlbumDetailHeader();
-          renderInvitedList();
-        } else {
-          navigateToDashboard();
-          showToast('คุณไม่มีสิทธิ์เข้าถึงอัลบั้มนี้อีกต่อไป', 'warning');
-        }
-      }
-    }
-
-    function listenToAlbums() {
-      if (!currentUser) return;
-      cleanupAlbumListeners();
-
-      const userUid = currentUser.uid;
-      const userEmail = (currentUser.email || '').toLowerCase();
-      const albumsCol = collection(db, 'albums');
-
-      unsubOwned = onSnapshot(query(albumsCol, where('ownerId', '==', userUid)), (snap) => {
-        ownedAlbums = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        mergeAndRenderAlbums();
-      }, (err) => {
-        console.error("Owned albums error:", err);
-        showToast('ไม่สามารถโหลดอัลบั้มได้: ตรวจสอบการเปิดใช้งาน Firestore และ Rules', 'error');
-      });
-
-      unsubSharedUid = onSnapshot(query(albumsCol, where('allowedUids', 'array-contains', userUid)), (snap) => {
-        sharedByUidAlbums = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        mergeAndRenderAlbums();
-      }, () => {});
-
-      if (userEmail) {
-        unsubSharedEmail = onSnapshot(query(albumsCol, where('allowedEmails', 'array-contains', userEmail)), (snap) => {
-          sharedByEmailAlbums = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          mergeAndRenderAlbums();
-        }, () => {});
-      }
-    }
-
-    window.openInviteModal = () => {
-      renderInvitedList();
-      openModal('invite-modal');
-    };
-
-    function renderInvitedList() {
-      if (!currentAlbum) return;
-      const ownerEmail = (currentAlbum.ownerEmail || '').toLowerCase();
-      const friendEmails = (currentAlbum.allowedEmails || [])
-        .filter(e => e.toLowerCase() !== ownerEmail)
-        .map(val => ({ type: 'email', value: val }));
-      const friendUids = (currentAlbum.allowedUids || [])
-        .filter(u => u !== currentAlbum.ownerId)
-        .map(val => ({ type: 'uid', value: val }));
-
-      const members = [...friendEmails, ...friendUids];
-      document.getElementById('invite-modal-count').textContent = `${members.length} คน`;
-      const container = document.getElementById('invited-users-list');
-
-      if (members.length === 0) {
-        container.innerHTML = `
-          <div class="text-center py-6 text-xs text-slate-400 bg-vault-950/60 rounded-2xl border border-white/5">
-            ยังไม่มีรายชื่อเพื่อนที่ได้รับเชิญ มีเพียงคุณคนเดียวที่เห็นอัลบั้มนี้
-          </div>`;
-        return;
-      }
-
-      container.innerHTML = members.map(m => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-vault-950 border border-white/10">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-xs font-bold shrink-0">
-              ${m.value.charAt(0).toUpperCase()}
-            </div>
-            <div class="truncate">
-              <div class="text-xs font-medium text-white truncate">${escapeHtml(m.value)}</div>
-              <div class="text-[10px] text-emerald-400">${m.type === 'email' ? 'เชิญด้วยอีเมล' : 'เชิญด้วย UID'} • มีสิทธิ์เข้าดูและอัปโหลด</div>
-            </div>
-    window.handleCreateAlbum = async (e) => {
-      e.preventDefault();
-      if (!currentUser) return;
-
-      const title = document.getElementById('new-album-title').value.trim();
-      const description = document.getElementById('new-album-desc').value.trim();
-      const shareCloudinary = document.getElementById('new-album-share-cloudinary').checked;
-      if (!title) return;
-
-      const ownerEmailLower = (currentUser.email || '').toLowerCase();
-
-      try {
-        const docRef = await addDoc(collection(db, 'albums'), {
-          title,
-          description,
-          ownerId: currentUser.uid,
-          ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'ผู้สร้างอัลบั้ม'),
-          ownerEmail: ownerEmailLower,
-          allowedEmails: ownerEmailLower ? [ownerEmailLower] : [],
-          allowedUids: [currentUser.uid],
-          fallbackCloudName: shareCloudinary ? (userCloudinaryConfig.cloudName || '') : '',
-          fallbackUploadPreset: shareCloudinary ? (userCloudinaryConfig.uploadPreset || '') : '',
-          coverUrl: '',
-          createdAt: serverTimestamp()
-        });
-
-        document.getElementById('new-album-title').value = '';
-        document.getElementById('new-album-desc').value = '';
-        closeModal('create-album-modal');
-        showToast('สร้างอัลบั้มส่วนตัวเรียบร้อยแล้ว!', 'success');
-        openAlbum(docRef.id);
-      } catch (err) {
-        showToast('ไม่สามารถสร้างอัลบั้มได้: ' + err.message, 'error');
-      }
-    };
-
-    window.handleRemoveInvite = async (type, value) => {
-      if (!currentAlbum || currentAlbum.ownerId !== currentUser.uid) return;
-      const albumRef = doc(db, 'albums', currentAlbum.id);
-      try {
-        if (type === 'email') {
-          await updateDoc(albumRef, { allowedEmails: arrayRemove(value) });
-        } else {
-          await updateDoc(albumRef, { allowedUids: arrayRemove(value) });
-        }
-        showToast(`ยกเลิกสิทธิ์ของ "${value}" แล้ว`, 'info');
-      } catch (err) {
-        showToast('เกิดข้อผิดพลาด: ' + err.message, 'error');
-      }
-    };
-
-    window.confirmDeleteAlbum = () => {
-      if (!currentAlbum) return;
-      showConfirmModal(
-        'ลบอัลบั้มถาวร?',
-        `คุณต้องการลบอัลบั้ม "${currentAlbum.title}" ใช่หรือไม่?`,
-        async () => {
-          try {
-            await deleteDoc(doc(db, 'albums', currentAlbum.id));
-            showToast('ลบอัลบั้มเรียบร้อยแล้ว', 'info');
-            navigateToDashboard();
-          } catch (err) {
-            showToast('ลบไม่สำเร็จ: ' + err.message, 'error');
-          }
-        }
-      );
-    };
-
-    // 8. Media Subcollection Listener (`albums/{albumId}/media`)
-    function listenToAlbumMedia(albumId) {
-      if (unsubscribeMedia) unsubscribeMedia();
-
-      const mediaSubCol = collection(db, 'albums', albumId, 'media');
-      unsubscribeMedia = onSnapshot(mediaSubCol, (snapshot) => {
-        const items = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        items.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-        albumMediaList = items;
-        renderMediaGrid();
-
-        if (activeLightboxMedia) {
-          const updatedItem = albumMediaList.find(m => m.id === activeLightboxMedia.id);
-          if (updatedItem) {
-            activeLightboxMedia = updatedItem;
-            renderLightboxHeaderAndReactions();
-          }
-        }
-      }, (err) => {
-        console.error("Media listener error:", err);
-        showToast('ไม่สามารถโหลดไฟล์ในอัลบั้มได้: ' + err.message, 'error');
-      });
-    }
-
-    window.filterMedia = (type) => {
-      currentMediaFilter = type;
-      ['all', 'image', 'video'].forEach(t => {
-        const btn = document.getElementById(`filter-${t}`);
-        btn.className = t === type
-          ? "px-3.5 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 text-white transition"
-          : "px-3.5 py-1.5 rounded-xl text-xs font-medium bg-vault-800 text-slate-300 hover:text-white transition";
-      });
-      renderMediaGrid();
-    };
-
-    function formatTimestamp(ts) {
-      if (!ts || !ts.seconds) return 'เมื่อสักครู่';
-      const date = new Date(ts.seconds * 1000);
-      return date.toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-    }
-
-    function renderMediaGrid() {
-      const filtered = currentMediaFilter === 'all'
-        ? albumMediaList
-        : albumMediaList.filter(m => m.mediaType === currentMediaFilter);
-
-      document.getElementById('media-total-label').textContent = `${filtered.length} รายการ`;
-      const grid = document.getElementById('media-grid');
-      const empty = document.getElementById('media-empty');
-
-      if (filtered.length === 0) {
-        grid.innerHTML = '';
-        empty.classList.remove('hidden');
-        return;
-      }
-
-      empty.classList.add('hidden');
-      grid.innerHTML = filtered.map(item => {
-        const isVideo = item.mediaType === 'video';
-        const reactionsCount = Object.values(item.reactions || {}).reduce((acc, arr) => acc + (arr?.length || 0), 0);
-
-        return `
-          <div onclick="openLightbox('${item.id}')" class="group relative aspect-square rounded-2xl overflow-hidden bg-vault-900 border border-white/10 cursor-pointer">
-            ${isVideo
-              ? `<video src="${item.url}#t=0.5" muted preload="metadata" class="w-full h-full object-cover group-hover:scale-105 transition duration-500"></video>
-                 <div class="absolute inset-0 flex items-center justify-center bg-black/25 group-hover:bg-black/10 transition">
-                   <div class="w-11 h-11 rounded-full bg-white/25 backdrop-blur-md flex items-center justify-center text-white shadow-lg">
-                     <i data-lucide="play" class="w-5 h-5 fill-white ml-0.5"></i>
-                   </div>
-                 </div>
-                 <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 text-[10px] font-medium text-white flex items-center gap-1">
-                   <i data-lucide="video" class="w-3 h-3 text-indigo-400"></i> วิดีโอ
-    // 9. Multi-File Upload to Cloudinary Free Tier (Photos & Videos)
-    function getEffectiveCloudinaryConfig() {
-      if (userCloudinaryConfig.cloudName && userCloudinaryConfig.uploadPreset) {
-        return userCloudinaryConfig;
-      }
-      if (currentAlbum?.fallbackCloudName && currentAlbum?.fallbackUploadPreset) {
-        return {
-          cloudName: currentAlbum.fallbackCloudName,
-          uploadPreset: currentAlbum.fallbackUploadPreset
-        };
-      }
-      return null;
-    }
-
-    window.openUploadModal = () => {
-      const effectiveConfig = getEffectiveCloudinaryConfig();
-      if (!effectiveConfig) {
-        showToast('กรุณาตั้งค่า Cloudinary (ฟรี 25GB) ก่อนอัปโหลดรูปภาพหรือวิดีโอ', 'warning');
-        openCloudinaryModal();
-        return;
-      }
-      selectedUploadFiles = [];
-      document.getElementById('upload-batch-caption').value = '';
-      renderUploadQueue();
-      openModal('upload-modal');
-    };
-
-    const dropzone = document.getElementById('dropzone');
-    ['dragenter', 'dragover'].forEach(evt => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropzone.classList.add('border-indigo-400', 'bg-indigo-500/10');
-      });
-    });
-    ['dragleave', 'drop'].forEach(evt => {
-      dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        dropzone.classList.remove('border-indigo-400', 'bg-indigo-500/10');
-      });
-    });
-    dropzone.addEventListener('drop', (e) => {
-      if (e.dataTransfer?.files?.length) {
-        handleFilesSelected(e.dataTransfer.files);
-      }
-    });
-
-    window.handleFilesSelected = (fileList) => {
-      const files = Array.from(fileList).filter(f => f.type.startsWith('image/') || f.type.startsWith('video/'));
-      if (files.length === 0) {
-        showToast('กรุณาเลือกเฉพาะไฟล์รูปภาพหรือวิดีโอเท่านั้น', 'warning');
-        return;
-      }
-
-      files.forEach(file => {
-        selectedUploadFiles.push({
-          id: crypto.randomUUID(),
-          file,
-          previewUrl: URL.createObjectURL(file),
-          progress: 0,
-          status: 'pending'
-        });
-      });
-      renderUploadQueue();
-    };
-
-    window.removeQueuedFile = (id) => {
-      selectedUploadFiles = selectedUploadFiles.filter(item => item.id !== id);
-      renderUploadQueue();
-    };
-
-    function renderUploadQueue() {
-      const queueEl = document.getElementById('upload-queue');
-      const summaryEl = document.getElementById('upload-summary-text');
-      const startBtn = document.getElementById('start-upload-btn');
-
-      if (selectedUploadFiles.length === 0) {
-        queueEl.innerHTML = '';
-        summaryEl.textContent = 'ยังไม่ได้เลือกไฟล์';
-        startBtn.disabled = true;
-        return;
-      }
-
-      summaryEl.textContent = `เลือกแล้ว ${selectedUploadFiles.length} ไฟล์`;
-      startBtn.disabled = false;
-
-      queueEl.innerHTML = selectedUploadFiles.map(item => {
-        const isVideo = item.file.type.startsWith('video/');
-        const sizeMB = (item.file.size / (1024 * 1024)).toFixed(2);
-        return `
-          <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-vault-950 border border-white/10">
-            <div class="w-12 h-12 rounded-xl overflow-hidden bg-vault-800 shrink-0 flex items-center justify-center">
-              ${isVideo
-                ? `<i data-lucide="film" class="w-5 h-5 text-indigo-400"></i>`
-                : `<img src="${item.previewUrl}" class="w-full h-full object-cover" />`
-              }
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <p class="text-xs font-medium text-white truncate">${escapeHtml(item.file.name)}</p>
-                <span class="text-[10px] text-slate-400 shrink-0">${sizeMB} MB</span>
-              </div>
-              <div class="w-full h-1.5 bg-vault-800 rounded-full overflow-hidden mt-2">
-                <div class="h-full bg-indigo-500 transition-all duration-300" style="width: ${item.progress}%"></div>
-              </div>
-              <div class="text-[10px] mt-1 ${item.status === 'done' ? 'text-emerald-400' : item.status === 'error' ? 'text-rose-400' : 'text-slate-400'}">
-                ${item.status === 'pending' ? 'พร้อมอัปโหลด' : item.status === 'uploading' ? `กำลังอัปโหลด ${item.progress}%...` : item.status === 'done' ? 'อัปโหลดเสร็จสมบูรณ์ ✓' : 'อัปโหลดล้มเหลว'}
-              </div>
-            </div>
-            ${item.status === 'pending' ? `
-              <button onclick="removeQueuedFile('${item.id}')" class="p-1.5 text-slate-400 hover:text-rose-400 transition">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>` : ''}
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
-    }
-
-    window.startBatchUpload = async () => {
-      if (!currentAlbum || !currentUser || selectedUploadFiles.length === 0) return;
-
-      const effectiveConfig = getEffectiveCloudinaryConfig();
-      if (!effectiveConfig) {
-        showToast('ไม่พบการตั้งค่า Cloudinary กรุณาตั้งค่าก่อนอัปโหลด', 'error');
-        openCloudinaryModal();
-        return;
-      }
-
-      const startBtn = document.getElementById('start-upload-btn');
-      startBtn.disabled = true;
-      const caption = document.getElementById('upload-batch-caption').value.trim();
-      let firstCoverUrl = currentAlbum.coverUrl || '';
-      const mediaSubCol = collection(db, 'albums', currentAlbum.id, 'media');
-
-      for (const item of selectedUploadFiles) {
-        if (item.status === 'done') continue;
-        item.status = 'uploading';
-        renderUploadQueue();
-
-        try {
-          const isVideo = item.file.type.startsWith('video/');
-          const cloudRes = await uploadFileToCloudinary(item, effectiveConfig);
-          const mediaType = cloudRes.resource_type === 'video' || isVideo ? 'video' : 'image';
-
-          await addDoc(mediaSubCol, {
-            uploadedBy: currentUser.uid,
-            uploaderId: currentUser.uid,
-            uploaderName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'สมาชิก'),
-            mediaType,
-            fileName: item.file.name,
-            url: cloudRes.secure_url,
-            publicId: cloudRes.public_id || '',
-            format: cloudRes.format || '',
-            bytes: cloudRes.bytes || item.file.size,
-            duration: cloudRes.duration || 0,
-            caption,
-            reactions: {},
-            createdAt: serverTimestamp()
-          });
-
-          if (!firstCoverUrl && mediaType === 'image') {
-            firstCoverUrl = cloudRes.secure_url;
-            await updateDoc(doc(db, 'albums', currentAlbum.id), {
-              coverUrl: firstCoverUrl
-            });
-          }
-
-          item.status = 'done';
-          item.progress = 100;
-          renderUploadQueue();
-        } catch (err) {
-          item.status = 'error';
-          renderUploadQueue();
-          showToast(`อัปโหลด "${item.file.name}" ไม่สำเร็จ: ${err.message}`, 'error');
-        }
-      }
-
-      const allDone = selectedUploadFiles.every(f => f.status === 'done');
-      if (allDone) {
-        showToast('อัปโหลดไฟล์ทั้งหมดไปยัง Cloudinary เรียบร้อยแล้ว!', 'success');
-        setTimeout(() => closeModal('upload-modal'), 800);
-      } else {
-        startBtn.disabled = false;
-      }
-    };
-
-    function uploadFileToCloudinary(item, config) {
-      return new Promise((resolve, reject) => {
-        const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/auto/upload`;
-        const formData = new FormData();
-        formData.append('file', item.file);
-        formData.append('upload_preset', config.uploadPreset);
-        formData.append('folder', `vaultcloud/${currentAlbum.id}`);
-
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', url, true);
-
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            item.progress = Math.round((e.loaded / e.total) * 100);
-            renderUploadQueue();
-          }
-        };
-
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-              resolve(JSON.parse(xhr.responseText));
-            } catch (e) {
-              reject(new Error('ไม่สามารถอ่านข้อมูลตอบกลับจาก Cloudinary ได้'));
+        window.switchAuthTab = (mode) => {
+            authMode = mode;
+            const tabLogin = document.getElementById('tabLogin');
+            const tabRegister = document.getElementById('tabRegister');
+            const submitBtn = document.getElementById('authSubmitBtn');
+            if (mode === 'login') {
+                tabLogin.className = "py-2.5 rounded-lg text-sm font-medium bg-blue-600 text-white transition";
+                tabRegister.className = "py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white transition";
+                submitBtn.textContent = "เข้าสู่ระบบ";
+            } else {
+                tabRegister.className = "py-2.5 rounded-lg text-sm font-medium bg-blue-600 text-white transition";
+                tabLogin.className = "py-2.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white transition";
+                submitBtn.textContent = "สมัครสมาชิกใหม่";
             }
-          } else {
-            let errMsg = `HTTP ${xhr.status}`;
-            try {
-              const parsed = JSON.parse(xhr.responseText);
-              if (parsed.error?.message) errMsg = parsed.error.message;
-            } catch (_) {}
-            reject(new Error(errMsg));
-          }
         };
 
-        xhr.onerror = () => reject(new Error('การเชื่อมต่อเครือข่ายขัดข้องระหว่างอัปโหลด'));
-        xhr.send(formData);
-      });
-    }
+        window.handleAuth = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('authEmail').value.trim();
+            const password = document.getElementById('authPassword').value;
+            try {
+                if (authMode === 'login') {
+                    await signInWithEmailAndPassword(auth, email, password);
+                } else {
+                    await createUserWithEmailAndPassword(auth, email, password);
+                }
+            } catch (err) {
+                alert("เกิดข้อผิดพลาด: " + err.message);
+            }
+        };
 
-    // 10. Lightbox Viewer, Reactions & Real-time Comments Subcollection (`albums/{albumId}/media/{mediaId}/comments`)
-    window.openLightbox = (mediaId) => {
-      const item = albumMediaList.find(m => m.id === mediaId);
-      if (!item || !currentAlbum) return;
+        window.loginWithGoogle = async () => {
+            try {
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(auth, provider);
+            } catch (err) {
+                alert("เข้าสู่ระบบด้วย Google ไม่สำเร็จ: " + err.message);
+            }
+        };
 
-      activeLightboxMedia = item;
-      const modal = document.getElementById('lightbox-modal');
-      const container = document.getElementById('lightbox-media-container');
-      const dlLink = document.getElementById('lightbox-download');
-      const delBtn = document.getElementById('lightbox-delete-btn');
+        window.logout = () => signOut(auth);
 
-      dlLink.href = item.url;
-      dlLink.download = item.fileName || 'vault-media';
-
-      const ownerId = item.uploadedBy || item.uploaderId;
-      if (ownerId === currentUser.uid || currentAlbum.ownerId === currentUser.uid) {
-        delBtn.classList.remove('hidden');
-      } else {
-        delBtn.classList.add('hidden');
-      }
-
-      if (item.mediaType === 'video') {
-        container.innerHTML = `<video src="${item.url}" controls playsinline autoplay class="max-w-full max-h-[75vh] lg:max-h-[88vh] rounded-2xl shadow-2xl"></video>`;
-      } else {
-        container.innerHTML = `<img src="${item.url}" alt="${escapeHtml(item.caption || '')}" class="max-w-full max-h-[75vh] lg:max-h-[88vh] object-contain rounded-2xl shadow-2xl" />`;
-      }
-
-      renderLightboxHeaderAndReactions();
-      listenToMediaComments(currentAlbum.id, item.id);
-
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
-    };
-
-    window.closeLightbox = () => {
-      if (unsubscribeComments) unsubscribeComments();
-      const modal = document.getElementById('lightbox-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      document.getElementById('lightbox-media-container').innerHTML = '';
-      activeLightboxMedia = null;
-      activeMediaComments = [];
-    };
-
-    function renderLightboxHeaderAndReactions() {
-      if (!activeLightboxMedia) return;
-      const item = activeLightboxMedia;
-
-      document.getElementById('lb-uploader-name').textContent = item.uploaderName || 'สมาชิก';
-      document.getElementById('lb-uploader-avatar').textContent = (item.uploaderName || 'U').charAt(0).toUpperCase();
-      document.getElementById('lb-upload-time').textContent = formatTimestamp(item.createdAt);
-      document.getElementById('lb-caption').textContent = item.caption || item.fileName || '';
-
-      const reactions = item.reactions || {};
-      document.getElementById('react-heart').textContent = (reactions['❤️'] || []).length;
-      document.getElementById('react-fire').textContent = (reactions['🔥'] || []).length;
-      document.getElementById('react-laugh').textContent = (reactions['😂'] || []).length;
-      document.getElementById('react-love').textContent = (reactions['😍'] || []).length;
-    }
-
-    function listenToMediaComments(albumId, mediaId) {
-      if (unsubscribeComments) unsubscribeComments();
-      const commentsRef = collection(db, 'albums', albumId, 'media', mediaId, 'comments');
-
-      unsubscribeComments = onSnapshot(commentsRef, (snapshot) => {
-        const comments = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-        comments.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
-        activeMediaComments = comments;
-        renderLightboxComments();
-      }, (err) => {
-        console.error("Comments listener error:", err);
-      });
-    }
-
-    function renderLightboxComments() {
-      const commentsEl = document.getElementById('lb-comments-list');
-      if (activeMediaComments.length === 0) {
-        commentsEl.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">ยังไม่มีความคิดเห็น เริ่มพูดคุยกับเพื่อนเลย!</div>`;
-        return;
-      }
-
-      commentsEl.innerHTML = activeMediaComments.map(c => `
-        <div class="p-3 rounded-2xl bg-vault-800/70 border border-white/5">
-          <div class="flex items-center justify-between mb-1">
-            <span class="text-xs font-semibold text-indigo-300">${escapeHtml(c.authorName || 'เพื่อน')}</span>
-            <span class="text-[10px] text-slate-500">${formatTimestamp(c.createdAt)}</span>
-          </div>
-          <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(c.text)}</p>
-        </div>
-      `).join('');
-      commentsEl.scrollTop = commentsEl.scrollHeight;
-    }
-
-    window.toggleReaction = async (emoji) => {
-      if (!activeLightboxMedia || !currentAlbum || !currentUser) return;
-      const mediaRef = doc(db, 'albums', currentAlbum.id, 'media', activeLightboxMedia.id);
-      const currentList = (activeLightboxMedia.reactions && activeLightboxMedia.reactions[emoji]) || [];
-      const hasReacted = currentList.includes(currentUser.uid);
-
-      try {
-        await updateDoc(mediaRef, {
-          [`reactions.${emoji}`]: hasReacted ? arrayRemove(currentUser.uid) : arrayUnion(currentUser.uid)
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('authSection').classList.add('hidden');
+                document.getElementById('appSection').classList.remove('hidden');
+                document.getElementById('userEmailDisplay').textContent = user.email;
+                await initUserVault(user);
+                loadConfigInputs();
+            } else {
+                currentUser = null;
+                document.getElementById('authSection').classList.remove('hidden');
+                document.getElementById('appSection').classList.add('hidden');
+                if (unsubscribeMedia) unsubscribeMedia();
+            }
         });
-      } catch (err) {
-        console.error("Reaction error:", err);
-      }
-    };
 
-    window.handleAddComment = async (e) => {
-      e.preventDefault();
-      if (!activeLightboxMedia || !currentAlbum || !currentUser) return;
-      const input = document.getElementById('lb-comment-input');
-      const text = input.value.trim();
-      if (!text) return;
-
-      try {
-        const commentsRef = collection(db, 'albums', currentAlbum.id, 'media', activeLightboxMedia.id, 'comments');
-        await addDoc(commentsRef, {
-          authorId: currentUser.uid,
-          authorName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'เพื่อน'),
-          text,
-          createdAt: serverTimestamp()
-        });
-        input.value = '';
-      } catch (err) {
-        showToast('ส่งความคิดเห็นไม่สำเร็จ: ' + err.message, 'error');
-      }
-    };
-
-    window.deleteCurrentMedia = () => {
-      if (!activeLightboxMedia || !currentAlbum) return;
-      const targetId = activeLightboxMedia.id;
-      showConfirmModal(
-        'ลบไฟล์มีเดียนี้?',
-        'รูปภาพหรือวิดีโอนี้จะถูกลบออกจากอัลบั้มอย่างถาวร',
-        async () => {
-          try {
-            await deleteDoc(doc(db, 'albums', currentAlbum.id, 'media', targetId));
-            closeLightbox();
-            showToast('ลบไฟล์เรียบร้อยแล้ว', 'info');
-          } catch (err) {
-            showToast('ลบไม่สำเร็จ: ' + err.message, 'error');
-          }
+        async function initUserVault(user) {
+            const ownVaultRef = doc(db, "vaults", user.uid);
+            const snap = await getDoc(ownVaultRef);
+            if (!snap.exists()) {
+                await setDoc(ownVaultRef, {
+                    ownerId: user.uid,
+                    ownerEmail: user.email,
+                    members: [user.email],
+                    createdAt: Date.now()
+                });
+            }
+            await loadAvailableVaults();
         }
-      );
-    };
 
-    // 11. UI Helpers (Modals, Toasts, Clipboard, Escaping)
-    window.openModal = (id) => {
-      const el = document.getElementById(id);
-      el.classList.remove('hidden');
-      el.classList.add('flex');
-      lucide.createIcons();
-    };
+        async function loadAvailableVaults() {
+            const selector = document.getElementById('vaultSelector');
+            selector.innerHTML = '';
+            const q = query(collection(db, "vaults"), where("members", "array-contains", currentUser.email));
+            const querySnapshot = await getDocs(q);
+            querySnapshot.forEach((docSnap) => {
+                const data = docSnap.data();
+                const opt = document.createElement('option');
+                opt.value = docSnap.id;
+                opt.textContent = docSnap.id === currentUser.uid ? `พื้นที่ของฉัน (${data.ownerEmail})` : `แชร์จาก: ${data.ownerEmail}`;
+                selector.appendChild(opt);
+            });
+            if (!currentVaultId || !querySnapshot.docs.find(d => d.id === currentVaultId)) {
+                currentVaultId = currentUser.uid;
+            }
+            selector.value = currentVaultId;
+            listenMedia(currentVaultId);
+        }
 
-    window.closeModal = (id) => {
-      const el = document.getElementById(id);
-      el.classList.add('hidden');
-      el.classList.remove('flex');
-    };
+        window.switchVault = (vaultId) => {
+            currentVaultId = vaultId;
+            listenMedia(vaultId);
+        };
 
-    function showConfirmModal(title, message, onConfirm) {
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      const yesBtn = document.getElementById('confirm-yes-btn');
-      yesBtn.onclick = () => {
-        closeModal('confirm-modal');
-        onConfirm();
-      };
-      openModal('confirm-modal');
-    }
+        function listenMedia(vaultId) {
+            if (unsubscribeMedia) unsubscribeMedia();
+            const q = query(collection(db, "vaults", vaultId, "media"), orderBy("createdAt", "desc"));
+            unsubscribeMedia = onSnapshot(q, (snapshot) => {
+                const grid = document.getElementById('mediaGrid');
+                const empty = document.getElementById('emptyState');
+                grid.innerHTML = '';
+                if (snapshot.empty) {
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+                snapshot.forEach((docSnap) => {
+                    const item = docSnap.data();
+                    const card = document.createElement('div');
+                    card.className = "group relative aspect-square bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 cursor-pointer";
+                    const isVideo = item.resourceType === 'video';
+                    card.innerHTML = isVideo
+                        ? `<video src="${item.url}" class="w-full h-full object-cover"></video><div class="absolute top-2 left-2 bg-black/60 px-2 py-0.5 rounded-md text-[10px] text-white">วิดีโอ</div>`
+                        : `<img src="${item.url}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">`;
+                    
+                    card.onclick = () => openPreview(item.url, isVideo);
 
-    window.showToast = (message, type = 'info') => {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const colors = {
-        success: 'border-emerald-500/40 bg-emerald-950/90 text-emerald-200',
-        error: 'border-rose-500/40 bg-rose-950/90 text-rose-200',
-        warning: 'border-amber-500/40 bg-amber-950/90 text-amber-200',
-        info: 'border-indigo-500/40 bg-vault-900/95 text-slate-100'
-      };
-      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-medium flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
-      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
-      container.appendChild(toast);
+                    if (item.uploadedBy === currentUser.email || currentVaultId === currentUser.uid) {
+                        const delBtn = document.createElement('button');
+                        delBtn.className = "absolute top-2 right-2 p-1.5 bg-rose-600/90 hover:bg-rose-500 text-white rounded-lg opacity-0 group-hover:opacity-100 transition";
+                        delBtn.innerHTML = `<i data-lucide="trash-2" class="w-3.5 h-3.5"></i>`;
+                        delBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            deleteMediaItem(docSnap.id);
+                        };
+                        card.appendChild(delBtn);
+                    }
+                    grid.appendChild(card);
+                });
+                lucide.createIcons();
+            });
+        }
 
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3600);
-    };
+        async function deleteMediaItem(docId) {
+            if (!confirm("ต้องการลบรายการนี้ออกจากหน้าเว็บใช่หรือไม่?")) return;
+            await deleteDoc(doc(db, "vaults", currentVaultId, "media", docId));
+        }
 
-    window.copyUserEmail = () => {
-      if (!currentUser?.email) {
-        showToast('บัญชีนี้ไม่มีอีเมล กรุณาคัดลอก UID แทน', 'warning');
-        return;
-      }
-      copyText(currentUser.email, 'คัดลอกอีเมลของคุณแล้ว!');
-    };
+        function loadConfigInputs() {
+            document.getElementById('cfgCloudName').value = localStorage.getItem('vc_cloud_name') || 'efiidoub';
+            document.getElementById('cfgUploadPreset').value = localStorage.getItem('vc_upload_preset') || 'yyhyyhhh';
+        }
 
-    window.copyUserUid = () => {
-      if (!currentUser?.uid) return;
-      copyText(currentUser.uid, 'คัดลอก User UID ของคุณแล้ว!');
-    };
+        window.saveCloudinaryConfig = () => {
+            const cn = document.getElementById('cfgCloudName').value.trim();
+            const up = document.getElementById('cfgUploadPreset').value.trim();
+            if (!cn || !up) return alert("กรุณากรอกข้อมูลให้ครบ");
+            localStorage.setItem('vc_cloud_name', cn);
+            localStorage.setItem('vc_upload_preset', up);
+            closeModal('settingsModal');
+            alert("บันทึกการตั้งค่าเรียบร้อยแล้ว");
+        };
 
-    window.copyCodeBlock = (elementId) => {
-      const text = document.getElementById(elementId).textContent;
-      copyText(text, 'คัดลอกโค้ด Security Rules แล้ว!');
-    };
+        window.handleFileUpload = async (e) => {
+            const files = Array.from(e.target.files);
+            if (!files.length) return;
+            const cloudName = localStorage.getItem('vc_cloud_name') || 'efiidoub';
+            const uploadPreset = localStorage.getItem('vc_upload_preset') || 'yyhyyhhh';
 
-    window.copyText = (text, customMsg = 'คัดลอกไปยังคลิปบอร์ดแล้ว!') => {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      showToast(customMsg, 'success');
-    };
+            const box = document.getElementById('uploadProgressBox');
+            const bar = document.getElementById('uploadProgressBar');
+            const statusText = document.getElementById('uploadStatusText');
+            const percentText = document.getElementById('uploadPercentText');
+            box.classList.remove('hidden');
 
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                statusText.textContent = `กำลังอัปโหลด (${i + 1}/${files.length}): ${file.name}`;
+                bar.style.width = `${Math.round(((i) / files.length) * 100)}%`;
+                percentText.textContent = `${Math.round(((i) / files.length) * 100)}%`;
 
-    function translateAuthError(code) {
-      const map = {
-        'auth/invalid-credential': 'อีเมลหรือรหัสผ่านไม่ถูกต้อง',
-        'auth/email-already-in-use': 'อีเมลนี้ถูกใช้งานแล้ว',
-        'auth/weak-password': 'รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร',
-        'auth/invalid-email': 'รูปแบบอีเมลไม่ถูกต้อง',
-        'auth/unauthorized-domain': 'โดเมนนี้ยังไม่ได้รับอนุญาตใน Firebase Console (กรุณารันผ่าน http://localhost:8080)',
-        'auth/popup-closed-by-user': 'ปิดหน้าต่างล็อกอินก่อนเสร็จสิ้น'
-      };
-      return map[code] || code;
-    }
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('upload_preset', uploadPreset);
 
-    // Initialize Application
-    window.addEventListener('DOMContentLoaded', () => {
-      lucide.createIcons();
-      checkProtocolWarning();
-      initAuth();
-    });
-  </script>
+                try {
+                    const res = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
+                        method: 'POST',
+                        body: formData
+                    });
+                    const data = await res.json();
+                    if (data.secure_url) {
+                        await addDoc(collection(db, "vaults", currentVaultId, "media"), {
+                            url: data.secure_url,
+                            resourceType: data.resource_type,
+                            name: file.name,
+                            uploadedBy: currentUser.email,
+                            createdAt: Date.now()
+                        });
+                    } else {
+                        alert("อัปโหลดไม่สำเร็จ: " + (data.error?.message || "ตรวจสอบค่า Cloudinary"));
+                    }
+                } catch (err) {
+                    alert("เกิดข้อผิดพลาดระหว่างอัปโหลด: " + err.message);
+                }
+            }
+            bar.style.width = '100%';
+            percentText.textContent = '100%';
+            setTimeout(() => box.classList.add('hidden'), 1200);
+            e.target.value = '';
+        };
+
+        window.openInviteModal = async () => {
+            if (currentVaultId !== currentUser.uid) {
+                alert("เฉพาะเจ้าของพื้นที่เท่านั้นที่สามารถจัดการสมาชิกได้");
+                return;
+            }
+            document.getElementById('inviteModal').classList.remove('hidden');
+            await renderMembers();
+        };
+
+        async function renderMembers() {
+            const snap = await getDoc(doc(db, "vaults", currentUser.uid));
+            const members = snap.data()?.members || [];
+            const list = document.getElementById('memberList');
+            list.innerHTML = '';
+            members.forEach(email => {
+                const row = document.createElement('div');
+                row.className = "flex items-center justify-between bg-slate-900 px-3 py-2 rounded-xl text-xs";
+                row.innerHTML = `<span class="text-slate-200">${email}</span>`;
+                if (email !== currentUser.email) {
+                    const btn = document.createElement('button');
+                    btn.className = "text-rose-400 hover:underline";
+                    btn.textContent = "ลบสิทธิ์";
+                    btn.onclick = () => removeMember(email);
+                    row.appendChild(btn);
+                } else {
+                    row.innerHTML += `<span class="text-blue-400 text-[10px]">เจ้าของ</span>`;
+                }
+                list.appendChild(row);
+            });
+        }
+
+        window.inviteMember = async () => {
+            const email = document.getElementById('inviteEmailInput').value.trim().toLowerCase();
+            if (!email) return;
+            await updateDoc(doc(db, "vaults", currentUser.uid), {
+                members: arrayUnion(email)
+            });
+            document.getElementById('inviteEmailInput').value = '';
+            await renderMembers();
+        };
+
+        window.removeMember = async (email) => {
+            await updateDoc(doc(db, "vaults", currentUser.uid), {
+                members: arrayRemove(email)
+            });
+            await renderMembers();
+        };
+
+        window.openSettingsModal = () => document.getElementById('settingsModal').classList.remove('hidden');
+        window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+        window.openPreview = (url, isVideo) => {
+            const content = document.getElementById('previewContent');
+            content.innerHTML = isVideo
+                ? `<video src="${url}" controls autoplay class="max-h-[85vh] rounded-2xl"></video>`
+                : `<img src="${url}" class="max-h-[85vh] rounded-2xl object-contain">`;
+            document.getElementById('previewModal').classList.remove('hidden');
+        };
+    </script>
 </body>
 </html>
