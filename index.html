@@ -218,15 +218,22 @@
             <span>คัดลอกอีเมล</span>
           </button>
 
-          <button onclick="copyUserUid()" class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-vault-800/80 hover:bg-vault-700 text-slate-300 border border-white/10 text-xs transition" title="คัดลอก UID ให้เพื่อนเชิญ">
+          <button onclick="copyUserUid()" class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-vault-800/80 hover:bg-vault-700 text-slate-300 border border-white/10 text-xs transition" title="คัดลอก UID ให้เพื่อนเชิญ">
             <i data-lucide="fingerprint" class="w-3.5 h-3.5 text-indigo-400"></i>
             <span>คัดลอก UID</span>
           </button>
 
+          <!-- Cloudinary Setup Button -->
+          <button onclick="openCloudinaryModal()" id="nav-cloudinary-btn" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-xs font-medium flex items-center gap-1.5 transition" title="ตั้งค่าพื้นที่ฝากไฟล์ Cloudinary ฟรี">
+            <span id="cloudinary-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">ตั้งค่า Cloudinary</span>
+          </button>
+
           <!-- Security Rules Guide Button -->
-          <button onclick="openModal('rules-modal')" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/25 text-xs font-medium flex items-center gap-1.5 transition" title="ตั้งค่าความปลอดภัย Firebase Rules">
+          <button onclick="openModal('rules-modal')" class="p-2 sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/25 text-xs font-medium flex items-center gap-1.5 transition" title="ตั้งค่า Firestore Rules & คู่มือ">
             <i data-lucide="file-code-2" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">ตั้งค่าความปลอดภัย Firebase Rules</span>
+            <span class="hidden md:inline">Rules & คู่มือ</span>
           </button>
 
           <!-- User Profile Pill -->
@@ -408,6 +415,10 @@
           <label class="block text-xs font-medium text-slate-300 mb-1.5">คำอธิบายเพิ่มเติม</label>
           <textarea id="new-album-desc" rows="3" placeholder="รายละเอียดเกี่ยวกับอัลบั้มนี้..." class="w-full bg-vault-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500"></textarea>
         </div>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 text-xs text-sky-200 cursor-pointer">
+          <input type="checkbox" id="new-album-share-cloudinary" checked class="mt-0.5 rounded border-white/20 bg-vault-950 text-indigo-600 focus:ring-indigo-500" />
+          <span>อนุญาตให้เพื่อนที่ได้รับเชิญใช้พื้นที่ฝากไฟล์ <strong>Cloudinary</strong> ของฉันอัปโหลดลงอัลบั้มนี้ได้ (เพื่อนไม่ต้องสมัคร Cloudinary เอง)</span>
+        </label>
         <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-200 flex items-start gap-2.5">
           <i data-lucide="lock" class="w-4 h-4 shrink-0 mt-0.5 text-indigo-400"></i>
           <span>อัลบั้มนี้จะถูกตั้งค่าเป็น <strong>ส่วนตัว (Invite-Only)</strong> โดยอัตโนมัติ คุณสามารถเชิญเพื่อนเข้ามาดูได้หลังจากสร้างเสร็จ</span>
@@ -415,6 +426,55 @@
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" onclick="closeModal('create-album-modal')" class="px-4 py-2 rounded-xl bg-vault-800 hover:bg-vault-700 text-slate-300 text-sm">ยกเลิก</button>
           <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium">สร้างอัลบั้ม</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 1.5 Cloudinary Free Storage Config Modal -->
+  <div id="cloudinary-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass w-full max-w-lg rounded-3xl p-6 border border-sky-500/30 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-sky-500/20 text-sky-300 flex items-center justify-center">
+            <i data-lucide="cloud-upload" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">ตั้งค่าพื้นที่ฝากรูป/วิดีโอฟรี (Cloudinary)</h3>
+            <p class="text-xs text-slate-400">ใช้พื้นที่ฟรี 25 GB แทน Firebase Storage โดยไม่ต้องผูกบัตรเครดิต</p>
+          </div>
+        </div>
+        <button onclick="closeModal('cloudinary-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- 3-Step Thai Guide -->
+      <div class="p-3.5 rounded-2xl bg-vault-950/90 border border-white/10 text-xs text-slate-300 space-y-2 mb-4">
+        <div class="font-semibold text-sky-300 flex items-center gap-1.5">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          <span>วิธีรับค่าฟรีใน 2 นาที (ซิงก์อัตโนมัติทั้งคอมและมือถือ):</span>
+        </div>
+        <ol class="list-decimal list-inside space-y-1.5 text-slate-300 leading-relaxed">
+          <li>สมัครฟรีที่ <a href="https://cloudinary.com/users/register_free" target="_blank" class="text-sky-400 underline font-medium">cloudinary.com</a> (ไม่ต้องใส่บัตร) แล้วคัดลอก <strong class="text-white">Cloud Name</strong> จากหน้า Dashboard</li>
+          <li>ไปที่เมนู <strong class="text-white">Settings (รูปเฟือง) &rarr; Upload &rarr; Add upload preset</strong></li>
+          <li>ตั้งค่า Signing Mode เป็น <strong class="text-emerald-300">Unsigned</strong> ตั้งชื่อ Preset แล้วกด Save จากนั้นนำชื่อมาวางด้านล่าง</li>
+        </ol>
+      </div>
+
+      <form onsubmit="handleSaveCloudinaryConfig(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Cloud Name *</label>
+          <input type="text" id="input-cloud-name" required placeholder="เช่น dxyz123ab" class="w-full bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-sky-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Unsigned Upload Preset *</label>
+          <input type="text" id="input-upload-preset" required placeholder="เช่น vaultcloud_unsigned" class="w-full bg-vault-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-sky-500" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('cloudinary-modal')" class="px-4 py-2 rounded-xl bg-vault-800 hover:bg-vault-700 text-slate-300 text-sm">ปิด</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium flex items-center gap-1.5">
+            <i data-lucide="save" class="w-4 h-4"></i>
+            <span>บันทึกและซิงก์กับบัญชี</span>
+          </button>
         </div>
       </form>
     </div>
@@ -544,6 +604,9 @@
           <button onclick="toggleReaction('😂')" class="px-3 py-1.5 rounded-xl bg-vault-800 hover:bg-vault-700 text-xs flex items-center gap-1.5 transition">
             <span>😂</span> <span id="react-laugh">0</span>
           </button>
+          <button onclick="toggleReaction('😍')" class="px-3 py-1.5 rounded-xl bg-vault-800 hover:bg-vault-700 text-xs flex items-center gap-1.5 transition">
+            <span>😍</span> <span id="react-love">0</span>
+          </button>
         </div>
       </div>
 
@@ -604,22 +667,32 @@
   <div id="rules-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
     <div class="glass w-full max-w-2xl rounded-3xl p-6 border border-amber-500/30 shadow-2xl max-h-[90vh] flex flex-col">
       <div class="flex items-center justify-between mb-3">
+  <!-- 6. Firebase Security Rules Guide Modal (Firestore Only - No Storage Needed) -->
+  <div id="rules-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass w-full max-w-2xl rounded-3xl p-6 border border-amber-500/30 shadow-2xl max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
             <i data-lucide="shield-alert" class="w-5 h-5"></i>
           </div>
           <div>
-            <h3 class="text-base font-bold text-white">ตั้งค่าความปลอดภัย Firebase Security Rules (jjjj-399a7)</h3>
-            <p class="text-xs text-slate-400">คัดลอกกฎด้านล่างไปวางใน Firebase Console เพื่อบังคับสิทธิ์ Invite-Only ระดับเซิร์ฟเวอร์</p>
+            <h3 class="text-base font-bold text-white">ตั้งค่า Firestore Security Rules (โปรเจกต์ jjjj-399a7)</h3>
+            <p class="text-xs text-slate-400">ไม่ต้องเปิด Firebase Storage — คัดลอกกฎนี้ไปวางใน Firestore Database &rarr; Rules ได้เลย</p>
           </div>
         </div>
         <button onclick="closeModal('rules-modal')" class="p-1.5 rounded-xl hover:bg-white/10 text-slate-400"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
       <div class="flex-1 overflow-y-auto space-y-4 pr-1 text-xs">
+        <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-200 leading-relaxed">
+          <strong>เช็กลิสต์เปิดใช้งานบนมือถือ (GitHub Pages):</strong><br/>
+          1. ไปที่ <strong>Authentication &rarr; Settings &rarr; Authorized domains</strong> แล้วเพิ่มโดเมน GitHub Pages ของคุณ (เช่น <code class="text-white">username.github.io</code>)<br/>
+          2. ไปที่ <strong>Firestore Database &rarr; Rules</strong> วางโค้ดด้านล่างแล้วกด <strong>Publish</strong>
+        </div>
+
         <div>
           <div class="flex items-center justify-between mb-1.5">
-            <span class="font-semibold text-amber-300">1. Firestore Database Rules (บังคับสิทธิ์เฉพาะเจ้าของและเพื่อนที่ได้รับเชิญ)</span>
+            <span class="font-semibold text-amber-300">Firestore Database Rules (รองรับซิงก์ตั้งค่า Cloudinary และสิทธิ์ Invite-Only)</span>
             <button onclick="copyCodeBlock('firestore-rules-code')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center gap-1">
               <i data-lucide="copy" class="w-3 h-3"></i> คัดลอกโค้ด
             </button>
@@ -627,22 +700,33 @@
           <pre id="firestore-rules-code" class="bg-vault-950 p-3.5 rounded-xl border border-white/10 text-slate-300 font-mono overflow-x-auto leading-relaxed">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
     function isAlbumMember(albumData) {
-      return request.auth != null && (
+      return isSignedIn() && (
         albumData.ownerId == request.auth.uid ||
-        request.auth.uid in albumData.allowedUids ||
-        (request.auth.token.email != null && request.auth.token.email.lower() in albumData.allowedEmails)
+        (albumData.allowedUids != null && request.auth.uid in albumData.allowedUids) ||
+        (albumData.allowedEmails != null && request.auth.token.email != null && request.auth.token.email.lower() in albumData.allowedEmails)
       );
     }
 
+    // ข้อมูลโปรไฟล์และการตั้งค่า Cloudinary ส่วนตัวของผู้ใช้แต่ละคน
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+    }
+
+    // คอลเลกชันอัลบั้มส่วนตัว (Invite-Only)
     match /albums/{albumId} {
       allow read: if isAlbumMember(resource.data);
-      allow create: if request.auth != null && request.resource.data.ownerId == request.auth.uid;
-      allow update, delete: if request.auth != null && resource.data.ownerId == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.ownerId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.ownerId == request.auth.uid;
 
       match /media/{mediaId} {
         allow read, create, update: if isAlbumMember(get(/databases/$(database)/documents/albums/$(albumId)).data);
-        allow delete: if request.auth != null && (
+        allow delete: if isSignedIn() && (
+          resource.data.uploadedBy == request.auth.uid ||
           resource.data.uploaderId == request.auth.uid ||
           get(/databases/$(database)/documents/albums/$(albumId)).data.ownerId == request.auth.uid
         );
@@ -651,27 +735,6 @@ service cloud.firestore {
           allow read, create: if isAlbumMember(get(/databases/$(database)/documents/albums/$(albumId)).data);
         }
       }
-    }
-  }
-}</pre>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="font-semibold text-emerald-300">2. Firebase Storage Rules (ป้องกันการเข้าถึงไฟล์รูป/วิดีโอโดยตรง)</span>
-            <button onclick="copyCodeBlock('storage-rules-code')" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white flex items-center gap-1">
-              <i data-lucide="copy" class="w-3 h-3"></i> คัดลอกโค้ด
-            </button>
-          </div>
-          <pre id="storage-rules-code" class="bg-vault-950 p-3.5 rounded-xl border border-white/10 text-slate-300 font-mono overflow-x-auto leading-relaxed">rules_version = '2';
-service firebase.storage {
-  match /b/{bucket}/o {
-    match /albums/{albumId}/{allPaths=**} {
-      allow read, write: if request.auth != null && (
-        firestore.get(/databases/(default)/documents/albums/$(albumId)).data.ownerId == request.auth.uid ||
-        request.auth.uid in firestore.get(/databases/(default)/documents/albums/$(albumId)).data.allowedUids ||
-        (request.auth.token.email != null && request.auth.token.email.lower() in firestore.get(/databases/(default)/documents/albums/$(albumId)).data.allowedEmails)
-      );
     }
   }
 }</pre>
@@ -697,7 +760,7 @@ service firebase.storage {
 
   <!-- ================= FIREBASE & APPLICATION LOGIC ================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import {
       getAuth,
       signInWithEmailAndPassword,
@@ -707,27 +770,25 @@ service firebase.storage {
       updateProfile,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
     import {
       getFirestore,
       collection,
       doc,
+      getDoc,
+      setDoc,
       addDoc,
       updateDoc,
       deleteDoc,
+      query,
+      where,
       onSnapshot,
       arrayUnion,
       arrayRemove,
       serverTimestamp
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-    import {
-      getStorage,
-      ref,
-      uploadBytesResumable,
-      getDownloadURL
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // 1. User's Exact Firebase Configuration (jjjj-399a7)
+    // 1. User's Exact Firebase Configuration (jjjj-399a7 — Spark Free Tier, No Storage SDK)
     const firebaseConfig = {
       apiKey: "AIzaSyBZM-ofCT5xWRKQ1VLSuYJc-2Aua8J43TQ",
       authDomain: "jjjj-399a7.firebaseapp.com",
@@ -741,12 +802,14 @@ service firebase.storage {
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const storage = getStorage(app);
 
     // 2. Global App State
     let currentUser = null;
     let authMode = 'login';
     let dashboardTab = 'mine';
+    let ownedAlbums = [];
+    let sharedByEmailAlbums = [];
+    let sharedByUidAlbums = [];
     let allAlbums = [];
     let currentAlbum = null;
     let albumMediaList = [];
@@ -754,7 +817,10 @@ service firebase.storage {
     let selectedUploadFiles = [];
     let activeLightboxMedia = null;
     let activeMediaComments = [];
-    let unsubscribeAlbums = null;
+    let userCloudinaryConfig = { cloudName: '', uploadPreset: '' };
+    let unsubOwned = null;
+    let unsubSharedEmail = null;
+    let unsubSharedUid = null;
     let unsubscribeMedia = null;
     let unsubscribeComments = null;
 
@@ -766,17 +832,18 @@ service firebase.storage {
     }
 
     function initAuth() {
-      onAuthStateChanged(auth, (user) => {
+      onAuthStateChanged(auth, async (user) => {
         currentUser = user;
         if (user) {
           document.getElementById('auth-screen').classList.add('hidden');
           document.getElementById('app-shell').classList.remove('hidden');
           updateUserUI(user);
+          await loadUserCloudinaryConfig(user.uid);
           listenToAlbums();
         } else {
           document.getElementById('auth-screen').classList.remove('hidden');
           document.getElementById('app-shell').classList.add('hidden');
-          if (unsubscribeAlbums) unsubscribeAlbums();
+          cleanupAlbumListeners();
           if (unsubscribeMedia) unsubscribeMedia();
           if (unsubscribeComments) unsubscribeComments();
         }
@@ -784,38 +851,74 @@ service firebase.storage {
       });
     }
 
-    function updateUserUI(user) {
-      const displayName = user.displayName || (user.email ? user.email.split('@')[0] : 'สมาชิก VaultCloud');
-      const emailOrId = user.email || user.uid;
-
-      document.getElementById('nav-username').textContent = displayName;
-      document.getElementById('nav-useremail').textContent = emailOrId;
-      document.getElementById('nav-avatar').textContent = displayName.charAt(0).toUpperCase();
-      document.getElementById('quick-user-identifier').textContent = emailOrId;
-
-      document.getElementById('profile-name-input').value = displayName;
-      document.getElementById('profile-email-display').textContent = user.email || 'ไม่มีอีเมล';
-      document.getElementById('profile-uid-display').textContent = user.uid;
+    function cleanupAlbumListeners() {
+      if (unsubOwned) { unsubOwned(); unsubOwned = null; }
+      if (unsubSharedEmail) { unsubSharedEmail(); unsubSharedEmail = null; }
+      if (unsubSharedUid) { unsubSharedUid(); unsubSharedUid = null; }
     }
 
-    // 4. Authentication Handlers
-    window.switchAuthTab = (mode) => {
-      authMode = mode;
-      const tabLogin = document.getElementById('tab-login');
-      const tabReg = document.getElementById('tab-register');
-      const nameField = document.getElementById('field-display-name');
-      const submitBtn = document.getElementById('auth-submit-btn').querySelector('span');
+    // 3.5 Cloudinary Settings Sync (localStorage + Firestore users/{uid})
+    async function loadUserCloudinaryConfig(uid) {
+      const localKey = `vaultcloud_cloudinary_${uid}`;
+      try {
+        const cached = localStorage.getItem(localKey);
+        if (cached) {
+          userCloudinaryConfig = JSON.parse(cached);
+          updateCloudinaryStatusUI();
+        }
+      } catch (_) {}
 
-      if (mode === 'login') {
-        tabLogin.className = "py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white transition";
-        tabReg.className = "py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition";
-        nameField.classList.add('hidden');
-        submitBtn.textContent = 'เข้าสู่ระบบ';
+      try {
+        const userDoc = await getDoc(doc(db, 'users', uid));
+        if (userDoc.exists() && userDoc.data().cloudinary) {
+          userCloudinaryConfig = userDoc.data().cloudinary;
+          localStorage.setItem(localKey, JSON.stringify(userCloudinaryConfig));
+          updateCloudinaryStatusUI();
+        }
+      } catch (err) {
+        console.warn("Could not sync Cloudinary settings from Firestore:", err.message);
+      }
+    }
+
+    function updateCloudinaryStatusUI() {
+      const dot = document.getElementById('cloudinary-status-dot');
+      if (userCloudinaryConfig.cloudName && userCloudinaryConfig.uploadPreset) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
       } else {
-        tabReg.className = "py-2 text-sm font-medium rounded-lg bg-indigo-600 text-white transition";
-        tabLogin.className = "py-2 text-sm font-medium rounded-lg text-slate-400 hover:text-white transition";
-        nameField.classList.remove('hidden');
-        submitBtn.textContent = 'สมัครสมาชิกและเข้าใช้งาน';
+        dot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+      }
+    }
+
+    window.openCloudinaryModal = () => {
+      document.getElementById('input-cloud-name').value = userCloudinaryConfig.cloudName || '';
+      document.getElementById('input-upload-preset').value = userCloudinaryConfig.uploadPreset || '';
+      openModal('cloudinary-modal');
+    };
+
+    window.handleSaveCloudinaryConfig = async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const cloudName = document.getElementById('input-cloud-name').value.trim();
+      const uploadPreset = document.getElementById('input-upload-preset').value.trim();
+      if (!cloudName || !uploadPreset) return;
+
+      userCloudinaryConfig = { cloudName, uploadPreset };
+      localStorage.setItem(`vaultcloud_cloudinary_${currentUser.uid}`, JSON.stringify(userCloudinaryConfig));
+      updateCloudinaryStatusUI();
+
+      try {
+        await setDoc(doc(db, 'users', currentUser.uid), {
+          cloudinary: userCloudinaryConfig,
+          email: (currentUser.email || '').toLowerCase(),
+          displayName: currentUser.displayName || '',
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        closeModal('cloudinary-modal');
+        showToast('บันทึกและซิงก์ค่า Cloudinary เรียบร้อยแล้ว!', 'success');
+      } catch (err) {
+        closeModal('cloudinary-modal');
+        showToast('บันทึกในเครื่องแล้ว (แต่ซิงก์ขึ้นคลาวด์ไม่สำเร็จ: ตรวจสอบ Firestore Rules)', 'warning');
       }
     };
 
@@ -1027,55 +1130,55 @@ service firebase.storage {
           allowedUids: [currentUser.uid],
           coverUrl: '',
           createdAt: serverTimestamp()
-        });
-
-        document.getElementById('new-album-title').value = '';
-        document.getElementById('new-album-desc').value = '';
-        closeModal('create-album-modal');
-        showToast('สร้างอัลบั้มส่วนตัวเรียบร้อยแล้ว!', 'success');
-        openAlbum(docRef.id);
-      } catch (err) {
-        showToast('ไม่สามารถสร้างอัลบั้มได้: ' + err.message, 'error');
-      }
-    };
-
-    // 7. Album Detail & Invite Management (`allowedEmails` & `allowedUids`)
-    window.openAlbum = (albumId) => {
-      const album = allAlbums.find(a => a.id === albumId);
-      if (!album) return;
-
-      currentAlbum = album;
-      document.getElementById('view-dashboard').classList.add('hidden');
-      document.getElementById('view-album-detail').classList.remove('hidden');
-
-      renderAlbumDetailHeader();
-      listenToAlbumMedia(albumId);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-
-    window.navigateToDashboard = () => {
-      currentAlbum = null;
-      if (unsubscribeMedia) unsubscribeMedia();
-      if (unsubscribeComments) unsubscribeComments();
-      document.getElementById('view-album-detail').classList.add('hidden');
-      document.getElementById('view-dashboard').classList.remove('hidden');
+    // 5. Real-time Firestore Albums Listener (Scoped queries matching Firestore Security Rules)
+    function mergeAndRenderAlbums() {
+      const map = new Map();
+      [...ownedAlbums, ...sharedByEmailAlbums, ...sharedByUidAlbums].forEach(album => {
+        map.set(album.id, album);
+      });
+      allAlbums = Array.from(map.values());
+      allAlbums.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
       renderDashboardAlbums();
-    };
 
-    function renderAlbumDetailHeader() {
-      if (!currentAlbum) return;
-      const isOwner = currentAlbum.ownerId === currentUser.uid;
+      if (currentAlbum) {
+        const updated = allAlbums.find(a => a.id === currentAlbum.id);
+        if (updated) {
+          currentAlbum = updated;
+          renderAlbumDetailHeader();
+          renderInvitedList();
+        } else {
+          navigateToDashboard();
+          showToast('คุณไม่มีสิทธิ์เข้าถึงอัลบั้มนี้อีกต่อไป', 'warning');
+        }
+      }
+    }
 
-      document.getElementById('detail-title').textContent = currentAlbum.title;
-      document.getElementById('detail-desc').textContent = currentAlbum.description || 'พื้นที่เก็บภาพและวิดีโอส่วนตัว';
-      document.getElementById('detail-badge').textContent = isOwner ? 'คุณเป็นเจ้าของอัลบั้ม' : `แชร์โดย ${currentAlbum.ownerName || 'เพื่อน'}`;
-      document.getElementById('detail-invited-count').textContent = getInvitedFriendsCount(currentAlbum);
+    function listenToAlbums() {
+      if (!currentUser) return;
+      cleanupAlbumListeners();
 
-      const ownerControls = document.getElementById('album-owner-controls');
-      if (isOwner) {
-        ownerControls.classList.remove('hidden');
-      } else {
-        ownerControls.classList.add('hidden');
+      const userUid = currentUser.uid;
+      const userEmail = (currentUser.email || '').toLowerCase();
+      const albumsCol = collection(db, 'albums');
+
+      unsubOwned = onSnapshot(query(albumsCol, where('ownerId', '==', userUid)), (snap) => {
+        ownedAlbums = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        mergeAndRenderAlbums();
+      }, (err) => {
+        console.error("Owned albums error:", err);
+        showToast('ไม่สามารถโหลดอัลบั้มได้: ตรวจสอบการเปิดใช้งาน Firestore และ Rules', 'error');
+      });
+
+      unsubSharedUid = onSnapshot(query(albumsCol, where('allowedUids', 'array-contains', userUid)), (snap) => {
+        sharedByUidAlbums = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        mergeAndRenderAlbums();
+      }, () => {});
+
+      if (userEmail) {
+        unsubSharedEmail = onSnapshot(query(albumsCol, where('allowedEmails', 'array-contains', userEmail)), (snap) => {
+          sharedByEmailAlbums = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          mergeAndRenderAlbums();
+        }, () => {});
       }
     }
 
@@ -1116,39 +1219,39 @@ service firebase.storage {
               <div class="text-xs font-medium text-white truncate">${escapeHtml(m.value)}</div>
               <div class="text-[10px] text-emerald-400">${m.type === 'email' ? 'เชิญด้วยอีเมล' : 'เชิญด้วย UID'} • มีสิทธิ์เข้าดูและอัปโหลด</div>
             </div>
-          </div>
-          <button onclick="handleRemoveInvite('${m.type}', '${escapeHtml(m.value)}')" class="px-2.5 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs transition shrink-0">
-            ถอนสิทธิ์
-          </button>
-        </div>
-      `).join('');
-    }
-
-    window.handleAddInvite = async (e) => {
+    window.handleCreateAlbum = async (e) => {
       e.preventDefault();
-      if (!currentAlbum || currentAlbum.ownerId !== currentUser.uid) return;
+      if (!currentUser) return;
 
-      const input = document.getElementById('invite-input');
-      const rawVal = input.value.trim();
-      if (!rawVal) return;
+      const title = document.getElementById('new-album-title').value.trim();
+      const description = document.getElementById('new-album-desc').value.trim();
+      const shareCloudinary = document.getElementById('new-album-share-cloudinary').checked;
+      if (!title) return;
 
-      const isEmail = rawVal.includes('@');
-      const albumRef = doc(db, 'albums', currentAlbum.id);
+      const ownerEmailLower = (currentUser.email || '').toLowerCase();
 
       try {
-        if (isEmail) {
-          await updateDoc(albumRef, {
-            allowedEmails: arrayUnion(rawVal.toLowerCase())
-          });
-        } else {
-          await updateDoc(albumRef, {
-            allowedUids: arrayUnion(rawVal)
-          });
-        }
-        input.value = '';
-        showToast(`เชิญ "${rawVal}" เข้าสู่อัลบั้มเรียบร้อยแล้ว`, 'success');
+        const docRef = await addDoc(collection(db, 'albums'), {
+          title,
+          description,
+          ownerId: currentUser.uid,
+          ownerName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'ผู้สร้างอัลบั้ม'),
+          ownerEmail: ownerEmailLower,
+          allowedEmails: ownerEmailLower ? [ownerEmailLower] : [],
+          allowedUids: [currentUser.uid],
+          fallbackCloudName: shareCloudinary ? (userCloudinaryConfig.cloudName || '') : '',
+          fallbackUploadPreset: shareCloudinary ? (userCloudinaryConfig.uploadPreset || '') : '',
+          coverUrl: '',
+          createdAt: serverTimestamp()
+        });
+
+        document.getElementById('new-album-title').value = '';
+        document.getElementById('new-album-desc').value = '';
+        closeModal('create-album-modal');
+        showToast('สร้างอัลบั้มส่วนตัวเรียบร้อยแล้ว!', 'success');
+        openAlbum(docRef.id);
       } catch (err) {
-        showToast('ไม่สามารถเพิ่มคำเชิญได้: ' + err.message, 'error');
+        showToast('ไม่สามารถสร้างอัลบั้มได้: ' + err.message, 'error');
       }
     };
 
@@ -1256,27 +1359,27 @@ service firebase.storage {
                  </div>
                  <span class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/70 text-[10px] font-medium text-white flex items-center gap-1">
                    <i data-lucide="video" class="w-3 h-3 text-indigo-400"></i> วิดีโอ
-                 </span>`
-              : `<img src="${item.url}" alt="${escapeHtml(item.caption || 'รูปภาพ')}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />`
-            }
-
-            <div class="absolute inset-x-0 bottom-0 p-3 bg-gradient-to-t from-black/90 via-black/50 to-transparent opacity-100 sm:opacity-0 group-hover:opacity-100 transition flex items-end justify-between">
-              <div class="min-w-0 pr-2">
-                <p class="text-xs text-white font-medium truncate">${escapeHtml(item.caption || item.fileName || '')}</p>
-                <p class="text-[10px] text-slate-300 truncate">${escapeHtml(item.uploaderName || 'สมาชิก')} • ${formatTimestamp(item.createdAt)}</p>
-              </div>
-              <div class="flex items-center gap-2 text-[11px] text-white shrink-0">
-                ${reactionsCount > 0 ? `<span class="flex items-center gap-0.5">❤️ ${reactionsCount}</span>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-      }).join('');
-      lucide.createIcons();
+    // 9. Multi-File Upload to Cloudinary Free Tier (Photos & Videos)
+    function getEffectiveCloudinaryConfig() {
+      if (userCloudinaryConfig.cloudName && userCloudinaryConfig.uploadPreset) {
+        return userCloudinaryConfig;
+      }
+      if (currentAlbum?.fallbackCloudName && currentAlbum?.fallbackUploadPreset) {
+        return {
+          cloudName: currentAlbum.fallbackCloudName,
+          uploadPreset: currentAlbum.fallbackUploadPreset
+        };
+      }
+      return null;
     }
 
-    // 9. Multi-File Upload to Firebase Storage (`albums/{albumId}/{timestamp}_{filename}`)
     window.openUploadModal = () => {
+      const effectiveConfig = getEffectiveCloudinaryConfig();
+      if (!effectiveConfig) {
+        showToast('กรุณาตั้งค่า Cloudinary (ฟรี 25GB) ก่อนอัปโหลดรูปภาพหรือวิดีโอ', 'warning');
+        openCloudinaryModal();
+        return;
+      }
       selectedUploadFiles = [];
       document.getElementById('upload-batch-caption').value = '';
       renderUploadQueue();
@@ -1377,6 +1480,13 @@ service firebase.storage {
     window.startBatchUpload = async () => {
       if (!currentAlbum || !currentUser || selectedUploadFiles.length === 0) return;
 
+      const effectiveConfig = getEffectiveCloudinaryConfig();
+      if (!effectiveConfig) {
+        showToast('ไม่พบการตั้งค่า Cloudinary กรุณาตั้งค่าก่อนอัปโหลด', 'error');
+        openCloudinaryModal();
+        return;
+      }
+
       const startBtn = document.getElementById('start-upload-btn');
       startBtn.disabled = true;
       const caption = document.getElementById('upload-batch-caption').value.trim();
@@ -1390,22 +1500,27 @@ service firebase.storage {
 
         try {
           const isVideo = item.file.type.startsWith('video/');
-          const mediaType = isVideo ? 'video' : 'image';
-          const downloadUrl = await uploadFileToStorage(item);
+          const cloudRes = await uploadFileToCloudinary(item, effectiveConfig);
+          const mediaType = cloudRes.resource_type === 'video' || isVideo ? 'video' : 'image';
 
           await addDoc(mediaSubCol, {
+            uploadedBy: currentUser.uid,
             uploaderId: currentUser.uid,
             uploaderName: currentUser.displayName || (currentUser.email ? currentUser.email.split('@')[0] : 'สมาชิก'),
             mediaType,
             fileName: item.file.name,
-            url: downloadUrl,
+            url: cloudRes.secure_url,
+            publicId: cloudRes.public_id || '',
+            format: cloudRes.format || '',
+            bytes: cloudRes.bytes || item.file.size,
+            duration: cloudRes.duration || 0,
             caption,
             reactions: {},
             createdAt: serverTimestamp()
           });
 
-          if (!firstCoverUrl && !isVideo) {
-            firstCoverUrl = downloadUrl;
+          if (!firstCoverUrl && mediaType === 'image') {
+            firstCoverUrl = cloudRes.secure_url;
             await updateDoc(doc(db, 'albums', currentAlbum.id), {
               coverUrl: firstCoverUrl
             });
@@ -1423,29 +1538,50 @@ service firebase.storage {
 
       const allDone = selectedUploadFiles.every(f => f.status === 'done');
       if (allDone) {
-        showToast('อัปโหลดไฟล์ทั้งหมดเรียบร้อยแล้ว!', 'success');
+        showToast('อัปโหลดไฟล์ทั้งหมดไปยัง Cloudinary เรียบร้อยแล้ว!', 'success');
         setTimeout(() => closeModal('upload-modal'), 800);
+      } else {
+        startBtn.disabled = false;
       }
     };
 
-    function uploadFileToStorage(item) {
+    function uploadFileToCloudinary(item, config) {
       return new Promise((resolve, reject) => {
-        const cleanFileName = item.file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const storagePath = `albums/${currentAlbum.id}/${Date.now()}_${cleanFileName}`;
-        const storageRef = ref(storage, storagePath);
-        const uploadTask = uploadBytesResumable(storageRef, item.file);
+        const url = `https://api.cloudinary.com/v1_1/${encodeURIComponent(config.cloudName)}/auto/upload`;
+        const formData = new FormData();
+        formData.append('file', item.file);
+        formData.append('upload_preset', config.uploadPreset);
+        formData.append('folder', `vaultcloud/${currentAlbum.id}`);
 
-        uploadTask.on('state_changed',
-          (snapshot) => {
-            item.progress = Math.round((snapshot.bytesTransferred / snapshot.totalBytes) * 100);
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', url, true);
+
+        xhr.upload.onprogress = (e) => {
+          if (e.lengthComputable) {
+            item.progress = Math.round((e.loaded / e.total) * 100);
             renderUploadQueue();
-          },
-          (error) => reject(error),
-          async () => {
-            const url = await getDownloadURL(uploadTask.snapshot.ref);
-            resolve(url);
           }
-        );
+        };
+
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              resolve(JSON.parse(xhr.responseText));
+            } catch (e) {
+              reject(new Error('ไม่สามารถอ่านข้อมูลตอบกลับจาก Cloudinary ได้'));
+            }
+          } else {
+            let errMsg = `HTTP ${xhr.status}`;
+            try {
+              const parsed = JSON.parse(xhr.responseText);
+              if (parsed.error?.message) errMsg = parsed.error.message;
+            } catch (_) {}
+            reject(new Error(errMsg));
+          }
+        };
+
+        xhr.onerror = () => reject(new Error('การเชื่อมต่อเครือข่ายขัดข้องระหว่างอัปโหลด'));
+        xhr.send(formData);
       });
     }
 
@@ -1463,14 +1599,15 @@ service firebase.storage {
       dlLink.href = item.url;
       dlLink.download = item.fileName || 'vault-media';
 
-      if (item.uploaderId === currentUser.uid || currentAlbum.ownerId === currentUser.uid) {
+      const ownerId = item.uploadedBy || item.uploaderId;
+      if (ownerId === currentUser.uid || currentAlbum.ownerId === currentUser.uid) {
         delBtn.classList.remove('hidden');
       } else {
         delBtn.classList.add('hidden');
       }
 
       if (item.mediaType === 'video') {
-        container.innerHTML = `<video src="${item.url}" controls autoplay class="max-w-full max-h-[75vh] lg:max-h-[88vh] rounded-2xl shadow-2xl"></video>`;
+        container.innerHTML = `<video src="${item.url}" controls playsinline autoplay class="max-w-full max-h-[75vh] lg:max-h-[88vh] rounded-2xl shadow-2xl"></video>`;
       } else {
         container.innerHTML = `<img src="${item.url}" alt="${escapeHtml(item.caption || '')}" class="max-w-full max-h-[75vh] lg:max-h-[88vh] object-contain rounded-2xl shadow-2xl" />`;
       }
@@ -1506,6 +1643,7 @@ service firebase.storage {
       document.getElementById('react-heart').textContent = (reactions['❤️'] || []).length;
       document.getElementById('react-fire').textContent = (reactions['🔥'] || []).length;
       document.getElementById('react-laugh').textContent = (reactions['😂'] || []).length;
+      document.getElementById('react-love').textContent = (reactions['😍'] || []).length;
     }
 
     function listenToMediaComments(albumId, mediaId) {
